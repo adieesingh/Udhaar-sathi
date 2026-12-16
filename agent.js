@@ -39,7 +39,8 @@ async function callLLM(system, user, maxTokens = 400) {
     });
     if (!res.ok) throw new Error('Groq API ' + res.status + ' ' + (await res.text()).slice(0, 200));
     const data = await res.json();
-    return (data.choices?.[0]?.message?.content || '').trim();
+    const raw = (data.choices?.[0]?.message?.content || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+    return raw;
   }
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -48,7 +49,7 @@ async function callLLM(system, user, maxTokens = 400) {
   });
   if (!res.ok) throw new Error('Claude API ' + res.status);
   const data = await res.json();
-  return (data.content || []).map((c) => c.text || '').join('').trim();
+  return (data.content || []).map((c) => c.text || '').join('').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
 }
 
 function parseJSON(text) {
@@ -231,31 +232,77 @@ async function interpretReply({ customer, due, text, today }) {
   }
 }
 
-// ---------- Credit explanation ----------
+// ---------- Credit assessment & explanation ----------
 
-async function explainCredit(profile, merchant) {
-  const fallback = () => {
-    if (!profile.eligible) {
-      return `Abhi credit offer ke liye profile thodi kamzor hai (score ${profile.score}/100). Jaise-jaise aapke customers time pe payment karenge, score badhega aur offer unlock hoga.`;
-    }
-    return (
-      `${merchant.owner}ji, aapke customers ka ₹${profile.openAmount.toLocaleString('en-IN')} baaki hai aur ` +
-      `${Math.round(profile.onTimeRate * 100)}% payments time pe aaye hain. Isi ke aadhar par aap abhi ` +
-      `₹${profile.limit.toLocaleString('en-IN')} tak working capital le sakte hain. Customers se paisa aate hi ${profile.autoRepayPct}% hissa apne aap loan mein jayega, alag EMI nahi.`
-    );
-  };
-  if (!KEY) { requireFallback(); return { text: fallback(), engine: 'rules' }; }
+function ruleAssessCredit(profile, merchant, duesSummary = []) {
+  const disputed = duesSummary.filter((d) => d.status === 'disputed');
+  const promised = duesSummary.filter((d) => d.status === 'promised');
+  const optedOut = duesSummary.filter((d) => d.optedOut);
+  let adjustmentPct = 0;
+  if (promised.length > 0 && disputed.length === 0 && optedOut.length === 0) adjustmentPct = 5;
+  if (disputed.length > 0 || optedOut.length > 0) adjustmentPct = -5 * Math.min(2, disputed.length + optedOut.length);
+  if (profile.concentrationPct > 40) adjustmentPct -= 5;
+  adjustmentPct = Math.max(-15, Math.min(10, adjustmentPct));
+  const riskTier = adjustmentPct <= -5 || profile.score < 65 ? 'medium' : 'low';
+  const drivers = [
+    `On-time repayment history is ${Math.round(profile.onTimeRate * 100)}% across past dues.`,
+    promised.length
+      ? `${promised.length} customer(s) gave verified promise-to-pay dates (${promised.map((p) => p.customer).join(', ')}).`
+      : 'No active promise-to-pay commitments recorded yet.',
+    disputed.length || optedOut.length
+      ? `${disputed.length} disputed and ${optedOut.length} opted-out account(s) excluded/haircut from collateral.`
+      : `Verified monthly QR/sales ₹${merchant.monthlySales.toLocaleString('en-IN')} anchors the anti-gaming cap.`,
+  ];
+  const merchantExplanation = !profile.eligible
+    ? `Abhi credit offer ke liye profile thodi kamzor hai (score ${profile.score}/100). Jaise-jaise aapke customers time pe payment karenge, score badhega aur offer unlock hoga.`
+    : `${merchant.owner}ji, aapke customers ka ₹${profile.openAmount.toLocaleString('en-IN')} baaki hai aur ${Math.round(profile.onTimeRate * 100)}% payments time pe aaye hain. Isi ke aadhar par aap abhi working capital le sakte hain. Customers se paisa aate hi ${profile.autoRepayPct}% hissa apne aap loan mein jayega, alag EMI nahi.`;
+  const nbfcMemo = `Score ${profile.score}/100; receivables cap ₹${profile.receivablesCap.toLocaleString('en-IN')} vs QR cash-flow cap ₹${profile.cashFlowCap.toLocaleString('en-IN')}. Qualitative adjustment ${adjustmentPct >= 0 ? '+' : ''}${adjustmentPct}% based on live chat intent signals.`;
+  return { riskTier, adjustmentPct, keyDrivers: drivers, merchantExplanation, nbfcMemo };
+}
+
+/**
+ * Uses the LLM to evaluate live customer conversation/promise/dispute signals
+ * alongside quantitative cash-flow and receivables metrics.
+ */
+async function assessCredit({ profile, merchant, duesSummary }) {
+  if (!KEY) {
+    requireFallback();
+    return { ...ruleAssessCredit(profile, merchant, duesSummary), engine: 'rules' };
+  }
   try {
     const sys =
-      'You explain a small-business working-capital offer to a kirana shop owner in simple Hinglish (Roman script), ' +
-      '3 short sentences. Be factual: mention the limit, why it was decided (their receivables and repayment record), ' +
-      'and that part of each customer payment auto-repays the loan. Do not promise approval beyond the numbers given. Output only the text.';
-    const text = await callLLM(sys, JSON.stringify({ merchant: merchant.owner, ...profile }), 250);
-    return { text, engine: ENGINE };
+      'You are an AI credit underwriting copilot for Paytm lending partners evaluating a small Indian kirana merchant. ' +
+      'You receive quantitative metrics plus live customer WhatsApp/collections conversation signals (promises, disputes, opt-outs, overdue days). ' +
+      'Return ONLY valid JSON: ' +
+      '{"riskTier": "low|medium|high", "adjustmentPct": integer between -15 and 10, ' +
+      '"keyDrivers": ["3 short factual bullets citing real customer names/numbers from input"], ' +
+      '"merchantExplanation": "3 short factual sentences in simple Hinglish (Roman script) explaining the offer and 50% auto-repay to the shop owner", ' +
+      '"nbfcMemo": "1-2 concise English sentences for the licensed NBFC credit file explaining the qualitative adjustment and anti-gaming anchor"}. ' +
+      'Rules: Positive promise-to-pay dates improve confidence (+5 to +10). Disputes, opted-out customers, or heavy single-customer concentration reduce confidence (-5 to -15). ' +
+      'Never invent numbers or promise approval beyond the given caps.';
+    const usr = JSON.stringify({
+      merchant: { owner: merchant.owner, city: merchant.city, monthlySales: merchant.monthlySales, activeDaysLast30: merchant.activeDaysLast30 },
+      profile,
+      duesSignals: duesSummary,
+    });
+    const out = parseJSON(await callLLM(sys, usr, 550));
+    const validTiers = ['low', 'medium', 'high'];
+    const riskTier = validTiers.includes(out.riskTier) ? out.riskTier : 'medium';
+    const rawAdj = Number(out.adjustmentPct);
+    const adjustmentPct = Number.isFinite(rawAdj) ? Math.max(-15, Math.min(10, Math.round(rawAdj))) : 0;
+    const keyDrivers = Array.isArray(out.keyDrivers) && out.keyDrivers.length ? out.keyDrivers.slice(0, 3).map(String) : ruleAssessCredit(profile, merchant, duesSummary).keyDrivers;
+    const merchantExplanation = String(out.merchantExplanation || '').trim() || ruleAssessCredit(profile, merchant, duesSummary).merchantExplanation;
+    const nbfcMemo = String(out.nbfcMemo || '').trim() || ruleAssessCredit(profile, merchant, duesSummary).nbfcMemo;
+    return { riskTier, adjustmentPct, keyDrivers, merchantExplanation, nbfcMemo, engine: ENGINE };
   } catch (e) {
     requireFallback(e);
-    return { text: fallback(), engine: 'rules (api error)' };
+    return { ...ruleAssessCredit(profile, merchant, duesSummary), engine: 'rules (api error)' };
   }
 }
 
-module.exports = { generateReminder, interpretReply, explainCredit, iso, addDays, hasKey: () => !!PROVIDER, engineLabel: () => PROVIDER === 'groq' ? 'Groq (' + GROQ_MODEL + ')' : PROVIDER === 'claude' ? 'Claude API' : ALLOW_FALLBACK ? 'Rule-based fallback (offline backup)' : 'AI NOT CONFIGURED: add GROQ_API_KEY to .env' };
+async function explainCredit(profile, merchant) {
+  const res = await assessCredit({ profile, merchant, duesSummary: [] });
+  return { text: res.merchantExplanation, engine: res.engine };
+}
+
+module.exports = { generateReminder, interpretReply, assessCredit, explainCredit, iso, addDays, hasKey: () => !!PROVIDER, engineLabel: () => PROVIDER === 'groq' ? 'Groq (' + GROQ_MODEL + ')' : PROVIDER === 'claude' ? 'Claude API' : ALLOW_FALLBACK ? 'Rule-based fallback (offline backup)' : 'AI NOT CONFIGURED: add GROQ_API_KEY to .env' };

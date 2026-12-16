@@ -14,6 +14,7 @@ const now = () => new Date();
 const log = (type, text) => db.events.unshift({ t: now().toISOString(), type, text });
 const custOf = (due) => db.customers.find((c) => c.id === due.customerId);
 const isOverdue = (d) => d.status !== 'paid' && d.dueDate < agent.iso(now());
+const invalidateCredit = () => { db.creditCache = null; };
 
 // ---------- Guardrails (RBI fair-practice style, DPDP consent) ----------
 const MAX_REMINDERS_PER_WEEK = 3;
@@ -49,14 +50,35 @@ function summary() {
   const overdue = open.filter(isOverdue);
   const paid = db.dues.filter((d) => d.status === 'paid');
   const sum = (a) => a.reduce((s, d) => s + d.amount, 0);
+  const totalAmt = sum(db.dues);
   return {
     outstanding: sum(open),
     overdue: sum(overdue),
     recovered: sum(paid),
-    recoveryRate: db.dues.length ? Math.round((sum(paid) / sum(db.dues)) * 100) : 0,
+    recoveryRate: totalAmt ? Math.round((sum(paid) / totalAmt) * 100) : 0,
     promised: sum(db.dues.filter((d) => d.status === 'promised')),
     openCount: open.length,
   };
+}
+
+function buildDuesSignals() {
+  return db.dues
+    .filter((d) => d.status !== 'paid')
+    .map((d) => {
+      const c = custOf(d);
+      const lastCustMsg = [...d.messages].reverse().find((m) => m.from === 'customer');
+      const lastAgentReply = [...d.messages].reverse().find((m) => m.from === 'agent' && m.intent);
+      return {
+        customer: c.name,
+        amount: d.amount,
+        status: d.status,
+        promiseDate: d.promiseDate,
+        daysOverdue: isOverdue(d) ? Math.round((new Date(agent.iso(now())) - new Date(d.dueDate)) / 86400000) : 0,
+        optedOut: !!c.optedOut,
+        lastReply: lastCustMsg ? lastCustMsg.text.slice(0, 80) : null,
+        lastIntent: lastAgentReply ? lastAgentReply.intent : null,
+      };
+    });
 }
 
 // ---------- API ----------
@@ -80,6 +102,7 @@ app.post('/api/settings', (req, res) => {
 
 app.post('/api/reset', (req, res) => {
   db = seed();
+  invalidateCredit();
   res.json({ ok: true });
 });
 
@@ -106,6 +129,7 @@ app.post('/api/dues', (req, res) => {
     upiLink: `upi://pay?pa=rameshstore@paytm&pn=Ramesh%20General%20Store&am=${amt}&tn=Udhaar%20${id}`,
     paidAt: null,
   });
+  invalidateCredit();
   log('due', `New due added: ${c.name} owes ₹${amt}`);
   res.json({ ok: true, id });
 });
@@ -157,6 +181,7 @@ app.post('/api/dues/:id/reply', wrap(async (req, res) => {
   }
   due.status = status;
   due.messages.push({ from: 'agent', text: r.reply, t: now().toISOString(), engine: r.engine, intent: r.intent, promiseDate: r.promiseDate });
+  invalidateCredit();
   log('reply', eventText);
   res.json({ ok: true, intent: r.intent, promiseDate: r.promiseDate, reply: r.reply, engine: r.engine });
 }));
@@ -165,6 +190,7 @@ app.post('/api/dues/:id/resolve', (req, res) => {
   const due = db.dues.find((d) => d.id === req.params.id);
   if (!due) return res.status(404).json({ error: 'Due not found' });
   if (due.status === 'disputed') due.status = 'open';
+  invalidateCredit();
   log('due', `Merchant resolved dispute for ${custOf(due).name}. Due reopened.`);
   res.json({ ok: true });
 });
@@ -173,29 +199,57 @@ app.post('/api/dues/:id/pay', (req, res) => {
   const due = db.dues.find((d) => d.id === req.params.id);
   if (!due) return res.status(404).json({ error: 'Due not found' });
   if (due.status === 'paid') return res.status(409).json({ error: 'Already paid' });
+  const mode = req.body && req.body.mode === 'cash' ? 'cash' : 'upi';
   const c = custOf(due);
   const wasLate = isOverdue(due);
   due.status = 'paid';
   due.paidAt = now().toISOString();
   db.history.push({ customerId: due.customerId, amount: due.amount, onTime: !wasLate });
-  const split = credit.applyCollection(db, due.amount);
+  const split = credit.applyCollection(db, due.amount, mode);
   db.recoveredTotal += due.amount;
-  due.messages.push({ from: 'system', text: `UPI payment of ₹${due.amount} received from ${c.name}.`, t: now().toISOString() });
-  let msg = `₹${due.amount} collected from ${c.name} via UPI.`;
-  if (split.toLoan > 0) msg += ` ₹${split.toLoan} auto-repaid towards loan, ₹${split.toMerchant} to merchant.`;
+  invalidateCredit();
+  due.messages.push({
+    from: 'system',
+    text: mode === 'cash'
+      ? `Cash payment of ₹${due.amount} logged by merchant for ${c.name}.`
+      : `UPI payment of ₹${due.amount} received from ${c.name}.`,
+    t: now().toISOString(),
+  });
+  let msg = mode === 'cash'
+    ? `₹${due.amount} cash recorded from ${c.name}.`
+    : `₹${due.amount} collected from ${c.name} via UPI.`;
+  if (split.toLoan > 0) {
+    msg += mode === 'cash'
+      ? ` ₹${split.toLoan} auto-repaid from Paytm balance towards loan.`
+      : ` ₹${split.toLoan} auto-repaid towards loan, ₹${split.toMerchant} to merchant.`;
+  }
+  if (split.queuedForQrSettlement > 0) {
+    msg += ` ₹${split.queuedForQrSettlement} queued for next QR settlement.`;
+  }
   log('payment', msg);
   res.json({ ok: true, split });
 });
 
 app.get('/api/credit', wrap(async (req, res) => {
-  const profile = credit.creditProfile(db);
-  const explanation = await agent.explainCredit(profile, db.merchant);
-  res.json({ profile, explanation, loan: db.loan });
+  if (!db.creditCache) {
+    const baseProfile = credit.creditProfile(db);
+    const duesSummary = buildDuesSignals();
+    const assessment = await agent.assessCredit({ profile: baseProfile, merchant: db.merchant, duesSummary });
+    const profile = credit.applyAiAdjustment(baseProfile, assessment);
+    db.creditCache = {
+      profile,
+      assessment,
+      explanation: { text: assessment.merchantExplanation, engine: assessment.engine },
+    };
+  }
+  res.json({ ...db.creditCache, loan: db.loan });
 }));
 
 app.post('/api/credit/accept', (req, res) => {
   try {
-    const loan = credit.takeLoan(db, Number(req.body.amount));
+    const effectiveLimit = db.creditCache ? db.creditCache.profile.limit : credit.creditProfile(db).limit;
+    const loan = credit.takeLoan(db, Number(req.body.amount), effectiveLimit);
+    invalidateCredit();
     log('credit', `Merchant accepted working capital of ₹${loan.principal} (fee ₹${loan.fee}). Auto-repays from customer collections.`);
     res.json({ ok: true, loan });
   } catch (e) {

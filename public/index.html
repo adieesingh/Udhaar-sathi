@@ -188,7 +188,8 @@ function renderDues(){
       <div class="acts">
         ${d.status!=='paid'?`<button class="b primary" onclick="remind('${d.id}')">Send AI reminder</button>`:''}
         <button class="b" onclick="openChat('${d.id}')">Open chat${d.messages.length?` (${d.messages.length})`:''}</button>
-        ${d.status!=='paid'?`<button class="b good" onclick="pay('${d.id}')">Simulate UPI payment</button>`:''}
+        ${d.status!=='paid'?`<button class="b good" onclick="pay('${d.id}','upi')">Simulate UPI payment</button>`:''}
+        ${d.status!=='paid'?`<button class="b" onclick="pay('${d.id}','cash')">Cash paid</button>`:''}
         ${d.status==='disputed'?`<button class="b" onclick="resolve('${d.id}')">Resolve dispute</button>`:''}
       </div>
     </div>`).join('');
@@ -219,9 +220,15 @@ async function remind(id){
   try{ const r=await api('dues/'+id+'/remind','POST'); toast('Reminder sent ('+r.engine+')'); await load(); openChat(id); }
   catch(e){ toast((e.data&&e.data.guardrail?'Guardrail: ':'')+e.message); await load(); }
 }
-async function pay(id){
-  try{ const r=await api('dues/'+id+'/pay','POST'); toast(r.split.toLoan?`Paid. ${inr(r.split.toLoan)} auto-repaid to loan`:'UPI payment received'); await load(); }
-  catch(e){toast(e.message)}
+async function pay(id, mode='upi'){
+  try{
+    const r=await api('dues/'+id+'/pay','POST',{mode});
+    const s=r.split;
+    const msg = mode==='cash'
+      ? (s.toLoan ? `Cash logged. ${inr(s.toLoan)} auto-repaid from Paytm balance` : 'Cash payment logged')
+      : (s.toLoan ? `Paid via UPI. ${inr(s.toLoan)} auto-repaid to loan` : 'UPI payment received');
+    toast(msg); await load();
+  }catch(e){toast(e.message)}
 }
 async function resolve(id){ await api('dues/'+id+'/resolve','POST'); await load(); }
 
@@ -252,9 +259,15 @@ async function sendReply(){
 }
 
 async function loadCredit(){
-  try{ C = await api('credit'); }catch(e){ document.getElementById('t-credit').innerHTML='<div class="card"><h3>AI unavailable</h3><p>'+esc(e.message)+'</p></div>'; return; }
-  const p=C.profile, l=C.loan;
   const el=document.getElementById('t-credit');
+  el.innerHTML='<div class="card" style="margin-top:6px"><h3>Running AI underwriting check...</h3><p class="note">Evaluating receivables quality, chat promises/disputes, and verified cash-flow caps.</p></div>';
+  try{ C = await api('credit'); }catch(e){ el.innerHTML='<div class="card"><h3>AI unavailable</h3><p>'+esc(e.message)+'</p></div>'; return; }
+  const p=C.profile, l=C.loan, a=C.assessment||{};
+  const adjLabel = p.aiAdjustmentPct === 0 ? '0% (neutral)' : `${p.aiAdjustmentPct>0?'+':''}${p.aiAdjustmentPct}% (${p.aiAdjustmentAmount>=0?'+':''}${inr(p.aiAdjustmentAmount)})`;
+  const riskColors = { low: 'paid', medium: 'promised', high: 'disputed' };
+  const riskChip = a.riskTier ? `<span class="chip ${riskColors[a.riskTier]||'open'}">AI Risk: ${esc(a.riskTier.toUpperCase())}</span>` : '';
+  const drivers = Array.isArray(a.keyDrivers) ? a.keyDrivers.map(d=>`<li><span class="dot credit"></span><span>${esc(d)}</span></li>`).join('') : '';
+
   let offer='';
   if(l && l.outstanding>0){
     const pct=Math.round((l.repaid/l.total)*100);
@@ -262,15 +275,15 @@ async function loadCredit(){
       <div class="big">${inr(l.outstanding)} <span style="font-size:15px;font-weight:500">left to repay</span></div>
       <p>Borrowed ${inr(l.principal)} + fee ${inr(l.fee)}. ${p.autoRepayPct}% of every customer payment is auto-deducted, no separate EMI.</p>
       <div class="bar" style="background:rgba(255,255,255,.25)"><i style="width:${pct}%;background:#fff"></i></div>
-      <p class="note" style="color:#dbe7ff">${pct}% repaid. Go to Dues and simulate customer payments to watch it repay itself.</p></div>`;
+      <p class="note" style="color:#dbe7ff">${pct}% repaid. Go to Dues and simulate customer payments (UPI or Cash) to watch it repay itself.</p></div>`;
   } else if(p.eligible && p.limit>=500){
-    offer=`<div class="card offer"><h3>Pre-approved for you</h3>
+    offer=`<div class="card offer"><h3>Pre-approved for you ${riskChip}</h3>
       <div class="big">${inr(p.limit)}</div>
       <p>${esc(C.explanation.text)}</p>
       <div style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="loanamt" type="number" step="500" min="500" max="${p.limit}" value="${p.limit}" style="max-width:160px"><button class="b" onclick="takeLoan()">Get money now</button></div>
       <p class="note" style="color:#dbe7ff">Fee ${p.feePct}% flat for up to 30 days (illustrative). Offer would be funded by Paytm's licensed lending partner.${l&&l.outstanding===0?' Previous loan fully repaid.':''}</p></div>`;
   } else {
-    offer=`<div class="card"><h3>No offer yet</h3><p>${esc(C.explanation.text)}</p></div>`;
+    offer=`<div class="card"><h3>No offer yet ${riskChip}</h3><p>${esc(C.explanation.text)}</p></div>`;
   }
   el.innerHTML=`
     <div class="grid two" style="margin-top:6px">
@@ -279,12 +292,18 @@ async function loadCredit(){
         <div class="score">${p.score}<span style="font-size:20px;color:var(--muted)">/100</span></div>
         <div class="bar" style="margin:10px 0"><i style="width:${p.score}%"></i></div>
         <div class="kv"><span>Customers paying on time</span><b>${Math.round(p.onTimeRate*100)}%</b></div>
-        <div class="kv"><span>Money stuck in udhaar</span><b>${inr(p.openAmount)}</b></div>
-        <div class="kv"><span>Expected to be recovered</span><b>${inr(p.expectedRecoverable)}</b></div>
-        <div class="kv"><span>Monthly sales</span><b>${inr(p.monthlySales)}</b></div>
-        <p class="note">Score comes from receivables quality and cash flow, not a loan application. Recovering dues through Udhaar Saathi improves it.</p>
+        <div class="kv"><span>Money stuck in udhaar (excl. disputed)</span><b>${inr(p.openAmount)}</b></div>
+        <div class="kv"><span>Expected recoverable (60% cap: ${inr(p.receivablesCap)})</span><b>${inr(p.expectedRecoverable)}</b></div>
+        <div class="kv"><span>Verified monthly sales (25% anti-gaming cap)</span><b>${inr(p.cashFlowCap)}</b></div>
+        <div class="kv"><span>AI conversation signal adjustment</span><b>${esc(adjLabel)}</b></div>
+        <p class="note">Anti-gaming guardrail: credit limit is anchored to verified Paytm QR/sales (${inr(p.cashFlowCap)} cap) and bounded AI adjustment (-15% to +10%).</p>
       </div>
       ${offer}
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>AI Underwriting Copilot & NBFC Partner Memo <span class="tag">${esc(a.engine||'AI')}</span></h3>
+      <ul class="feed">${drivers}</ul>
+      ${a.nbfcMemo?`<p class="note" style="margin-top:10px"><b>NBFC Audit Rationale:</b> ${esc(a.nbfcMemo)}</p>`:''}
     </div>`;
 }
 async function takeLoan(){
