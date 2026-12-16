@@ -5,6 +5,7 @@ const credit = require('./credit');
 const { seed } = require('./seed');
 
 const app = express();
+const wrap = (fn) => (req, res) => fn(req, res).catch((e) => res.status(503).json({ error: e.message }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -109,7 +110,7 @@ app.post('/api/dues', (req, res) => {
   res.json({ ok: true, id });
 });
 
-app.post('/api/dues/:id/remind', async (req, res) => {
+app.post('/api/dues/:id/remind', wrap(async (req, res) => {
   const due = db.dues.find((d) => d.id === req.params.id);
   if (!due) return res.status(404).json({ error: 'Due not found' });
   const c = custOf(due);
@@ -123,9 +124,9 @@ app.post('/api/dues/:id/remind', async (req, res) => {
   due.messages.push({ from: 'agent', text: out.text, t: now().toISOString(), engine: out.engine });
   log('reminder', `AI agent sent reminder #${due.reminders.length} to ${c.name} (${c.lang.toUpperCase()}) for ₹${due.amount}`);
   res.json({ ok: true, message: out.text, engine: out.engine });
-});
+}));
 
-app.post('/api/dues/:id/reply', async (req, res) => {
+app.post('/api/dues/:id/reply', wrap(async (req, res) => {
   const due = db.dues.find((d) => d.id === req.params.id);
   if (!due) return res.status(404).json({ error: 'Due not found' });
   const text = String(req.body.text || '').trim();
@@ -158,7 +159,7 @@ app.post('/api/dues/:id/reply', async (req, res) => {
   due.messages.push({ from: 'agent', text: r.reply, t: now().toISOString(), engine: r.engine, intent: r.intent, promiseDate: r.promiseDate });
   log('reply', eventText);
   res.json({ ok: true, intent: r.intent, promiseDate: r.promiseDate, reply: r.reply, engine: r.engine });
-});
+}));
 
 app.post('/api/dues/:id/resolve', (req, res) => {
   const due = db.dues.find((d) => d.id === req.params.id);
@@ -186,11 +187,11 @@ app.post('/api/dues/:id/pay', (req, res) => {
   res.json({ ok: true, split });
 });
 
-app.get('/api/credit', async (req, res) => {
+app.get('/api/credit', wrap(async (req, res) => {
   const profile = credit.creditProfile(db);
   const explanation = await agent.explainCredit(profile, db.merchant);
   res.json({ profile, explanation, loan: db.loan });
-});
+}));
 
 app.post('/api/credit/accept', (req, res) => {
   try {

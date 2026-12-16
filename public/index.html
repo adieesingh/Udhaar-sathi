@@ -144,7 +144,7 @@ async function load(){
   S = await api('state');
   document.getElementById('mname').textContent = S.merchant.name;
   document.getElementById('bal').textContent = 'Balance ' + inr(S.merchant.balance);
-  document.getElementById('eng').textContent = 'AI: ' + (S.aiEngine.startsWith('Rule') ? 'rules fallback' : S.aiEngine);
+  document.getElementById('eng').textContent = 'AI: ' + (S.aiEngine.startsWith('AI NOT') ? 'NOT CONFIGURED' : S.aiEngine.startsWith('Rule') ? 'rules backup' : S.aiEngine);
   document.getElementById('eng').title = S.aiEngine;
   document.getElementById('demo').checked = S.settings.demoMode;
   renderDash(); renderDues();
@@ -252,7 +252,7 @@ async function sendReply(){
 }
 
 async function loadCredit(){
-  C = await api('credit');
+  try{ C = await api('credit'); }catch(e){ document.getElementById('t-credit').innerHTML='<div class="card"><h3>AI unavailable</h3><p>'+esc(e.message)+'</p></div>'; return; }
   const p=C.profile, l=C.loan;
   const el=document.getElementById('t-credit');
   let offer='';

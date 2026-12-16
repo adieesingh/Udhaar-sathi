@@ -10,19 +10,16 @@ npm install
 npm start            # http://localhost:3000
 ```
 
-Real AI with Groq (recommended for the demo):
+AI is **required** (no silent fallback), so the app only works with a real LLM:
 
-```bash
-export GROQ_API_KEY=your_groq_key
-# optional: export GROQ_MODEL=llama-3.3-70b-versatile
-npm start
-```
+1. Copy `.env.example` to `.env`
+2. Put your key in it: `GROQ_API_KEY=your_groq_key`
+3. `npm start`
 
-Windows PowerShell: `$env:GROQ_API_KEY="your_groq_key"; npm start`
-
-Provider order: Groq, then Claude (`ANTHROPIC_API_KEY`), then a rule-based fallback so the flow runs offline.
-With an LLM key, the agent writes reminders, understands free-text replies in Hindi/Marathi/English
-and explains the credit offer. If a Groq model name is retired, set `GROQ_MODEL` to a current one.
+Header shows "AI: Groq (model)" when it is connected. If the key is missing the app shows
+"AI NOT CONFIGURED" and the AI actions return an error. Optional: `GROQ_MODEL` in `.env` if a model is retired.
+`ALLOW_FALLBACK=1` enables a rule-based offline backup for emergencies only (not for judging).
+Claude is also supported via `ANTHROPIC_API_KEY` if no Groq key is set. Never commit `.env` (already in `.gitignore`).
 
 ## What it does
 

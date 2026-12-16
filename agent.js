@@ -1,6 +1,10 @@
 // AI agent for Udhaar Saathi.
-// Provider order: Groq (GROQ_API_KEY) -> Claude (ANTHROPIC_API_KEY) -> rule-based fallback so the demo always runs.
+// Provider order: Groq (GROQ_API_KEY in .env) -> Claude (ANTHROPIC_API_KEY). AI is required unless ALLOW_FALLBACK=1.
 
+// Load keys from .env (Node 20.12+ built-in, no extra package)
+try { process.loadEnvFile(require('path').join(__dirname, '.env')); } catch (e) { /* no .env file, use real env vars */ }
+
+const ALLOW_FALLBACK = process.env.ALLOW_FALLBACK === '1';
 const GROQ_KEY = process.env.GROQ_API_KEY;
 const GROQ_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
 const CLAUDE_KEY = process.env.ANTHROPIC_API_KEY;
@@ -11,6 +15,12 @@ const KEY = PROVIDER; // truthy when an LLM is configured
 const ENGINE = PROVIDER === 'groq' ? 'groq:' + GROQ_MODEL : PROVIDER === 'claude' ? 'claude' : 'rules';
 
 const LANG_NAME = { hi: 'Hindi (Hinglish in Roman script)', mr: 'Marathi (Roman script)', en: 'English' };
+
+// By default AI is REQUIRED: no silent rule-based fallback. Set ALLOW_FALLBACK=1 only as an offline backup.
+function requireFallback(err) {
+  if (ALLOW_FALLBACK) return;
+  throw new Error(err ? 'AI call failed: ' + err.message : 'AI is not configured. Add GROQ_API_KEY to the .env file and restart.');
+}
 
 async function callLLM(system, user, maxTokens = 400) {
   if (PROVIDER === 'groq') {
@@ -78,7 +88,7 @@ async function generateReminder({ customer, merchant, due, reminderCount }) {
   const link = due.upiLink;
   const fallback = () =>
     (TEMPLATES[customer.lang] || TEMPLATES.en)(customer.name.split(' ')[0], merchant.name, due.amount, link, reminderCount);
-  if (!KEY) return { text: fallback(), engine: 'rules' };
+  if (!KEY) { requireFallback(); return { text: fallback(), engine: 'rules' }; }
   try {
     const sys =
       'You write short WhatsApp payment reminders for a small shop owner in India. ' +
@@ -91,6 +101,7 @@ async function generateReminder({ customer, merchant, due, reminderCount }) {
     const text = await callLLM(sys, usr, 300);
     return { text, engine: ENGINE };
   } catch (e) {
+    requireFallback(e);
     return { text: fallback(), engine: 'rules (api error)' };
   }
 }
@@ -191,6 +202,7 @@ async function interpretReply({ customer, due, text, today }) {
   };
 
   if (!KEY) {
+    requireFallback();
     const r = ruleInterpret(text, today);
     return { ...r, reply: buildReply(r), engine: 'rules' };
   }
@@ -213,6 +225,7 @@ async function interpretReply({ customer, due, text, today }) {
     const pd = out.promiseDate && /^\d{4}-\d{2}-\d{2}$/.test(out.promiseDate) ? out.promiseDate : null;
     return { intent: out.intent, promiseDate: pd, reply: out.reply || buildReply({ intent: out.intent, promiseDate: pd }), note: out.note, engine: ENGINE };
   } catch (e) {
+    requireFallback(e);
     const r = ruleInterpret(text, today);
     return { ...r, reply: buildReply(r), engine: 'rules (api error)' };
   }
@@ -231,7 +244,7 @@ async function explainCredit(profile, merchant) {
       `₹${profile.limit.toLocaleString('en-IN')} tak working capital le sakte hain. Customers se paisa aate hi ${profile.autoRepayPct}% hissa apne aap loan mein jayega, alag EMI nahi.`
     );
   };
-  if (!KEY) return { text: fallback(), engine: 'rules' };
+  if (!KEY) { requireFallback(); return { text: fallback(), engine: 'rules' }; }
   try {
     const sys =
       'You explain a small-business working-capital offer to a kirana shop owner in simple Hinglish (Roman script), ' +
@@ -240,8 +253,9 @@ async function explainCredit(profile, merchant) {
     const text = await callLLM(sys, JSON.stringify({ merchant: merchant.owner, ...profile }), 250);
     return { text, engine: ENGINE };
   } catch (e) {
+    requireFallback(e);
     return { text: fallback(), engine: 'rules (api error)' };
   }
 }
 
-module.exports = { generateReminder, interpretReply, explainCredit, iso, addDays, hasKey: () => !!PROVIDER, engineLabel: () => PROVIDER === 'groq' ? 'Groq (' + GROQ_MODEL + ')' : PROVIDER === 'claude' ? 'Claude API' : 'Rule-based fallback (set GROQ_API_KEY for real AI)' };
+module.exports = { generateReminder, interpretReply, explainCredit, iso, addDays, hasKey: () => !!PROVIDER, engineLabel: () => PROVIDER === 'groq' ? 'Groq (' + GROQ_MODEL + ')' : PROVIDER === 'claude' ? 'Claude API' : ALLOW_FALLBACK ? 'Rule-based fallback (offline backup)' : 'AI NOT CONFIGURED: add GROQ_API_KEY to .env' };
