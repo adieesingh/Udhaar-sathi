@@ -6,7 +6,7 @@ try { process.loadEnvFile(require('path').join(__dirname, '.env')); } catch (e) 
 
 const ALLOW_FALLBACK = process.env.ALLOW_FALLBACK === '1';
 const GROQ_KEY = process.env.GROQ_API_KEY;
-const GROQ_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+const GROQ_MODEL = process.env.GROQ_MODEL || 'qwen/qwen3.8-27b';
 const CLAUDE_KEY = process.env.ANTHROPIC_API_KEY;
 const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'claude-haiku-5-5';
 
