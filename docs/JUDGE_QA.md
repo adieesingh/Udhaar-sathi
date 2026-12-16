@@ -7,7 +7,7 @@ Concise, honest, 30–45 second answers built for the Mumbai finale Q&A.
 **Direct Answer:**
 > "Yes — if we blindly send 3 paid WhatsApp utility templates for a ₹150 chai/kirana due, messaging eats the margin. That's why in production we apply two rules:
 > 1. **Minimum threshold for automated WhatsApp/voice:** Paid outreach triggers only above a minimum ticket (e.g., ₹500+) or >7 days overdue; smaller dues use free in-app share links or weekly bundled summaries.
-> 2. **Economics come from lending, not messaging:** Collections is the customer-acquisition and underwriting wedge. The lending spread on a ₹5,000–₹25,000 working-capital line easily absorbs a few rupees of WhatsApp + LLM token cost per active merchant. We'll include Meta's exact India utility template rate `[VERIFY & SOURCE: Meta India WhatsApp Business pricing]` in the pilot P&L."
+> 2. **Economics come from lending, not messaging:** Collections is the customer-acquisition and underwriting wedge. Meta's India list rate for a WhatsApp **Utility Template** is **₹0.115/message** (+ 18% GST, vs ₹0.8631 for Marketing), so 3 reminders cost ~₹0.41 — easily absorbed by the lending spread on a ₹5,000–₹25,000 working-capital line."
 
 ---
 
@@ -16,11 +16,11 @@ Concise, honest, 30–45 second answers built for the Mumbai finale Q&A.
 > "Great question — that's the #1 risk in self-reported ledger lending, and we built an **anti-gaming anchor** directly into `credit.js`:
 > 1. **Verified Cash-Flow Cap:** The loan limit can **never** exceed **25% of verified Paytm QR/Soundbox monthly sales**, no matter how much *udhaar* the merchant logs.
 > 2. **Bounded AI Adjustment:** Even when customer replies look positive, the AI underwriting adjustment is deterministically clamped between **-15% and +10%**, and disputed or opted-out accounts are excluded.
-> 3. **Production Graph Checks:** In Paytm production, we exclude circular/same-device UPI handles and require diverse counterparty UPI IDs before udhaar recovery boosts a limit."
+> 3. **Production Graph Checks:** While QR cash flow is much **harder to fake** than a self-reported ledger, circular UPI transfers between friends can still happen — so in Paytm production, we exclude same-device/circular UPI handles and require diverse counterparty UPI IDs before udhaar recovery boosts a limit."
 
 ---
 
-### 3. Cash Reality: On a kirana store, 60–70% of *udhaar* is repaid in cash at the counter, not via UPI links. Doesn't 50% auto-repay stall?
+### 3. Cash Reality: On a kirana store, many customers repay *udhaar* in cash at the counter, not via UPI links. Doesn't 50% auto-repay stall?
 **Direct Answer:**
 > "We actually built that into the prototype! If a customer pays cash at the counter, the merchant taps **Cash paid** so the AI immediately stops sending awkward reminders. And for the loan, the 50% auto-repay portion settles from the merchant's Paytm balance or queues against their **regular Paytm QR/Soundbox daily settlements** (since an active Paytm Soundbox merchant already has daily digital inflows). So cash repayments never block loan recovery."
 
@@ -56,9 +56,9 @@ Concise, honest, 30–45 second answers built for the Mumbai finale Q&A.
 
 ---
 
-### 8. What Is Your Pilot Kill-Criteria? When Would You Shut This Down?
+### 8. Wait: 14-Day Recovery Lift Proves Collections, Not Credit. What Proves Credit — and What Is Your Kill-Criteria?
 **Direct Answer:**
-> "We run a 60-day Mumbai pilot with 150–200 Soundbox merchants and kill or pivot immediately if any of three lines are crossed:
-> 1. Customer `STOP`/complaint rate exceeds **5%** (means automated outreach hurts merchant retention).
-> 2. Digital recovery lift on reminded dues is **under 10%** vs baseline (means collections isn't driving real behavior change).
-> 3. Early **PAR-30 delinquency exceeds 5%** or fake-dues gaming appears (means udhaar signals aren't predictive enough beyond existing QR data)."
+> "You're right — and we separate the two steps cleanly in a same-period controlled pilot (150–200 Mumbai Soundbox merchants over 60 days, removing seasonal bias):
+> - **Step 1 (Collections Proof — The One North Star Metric):** **14-Day Overdue Udhaar Recovery Lift** of Group A (AI collections) vs Group B (manual follow-up control), targeting **≥15% lift**. Without this, the daily hook fails.
+> - **Step 2 (Credit Proof, Days 21–60):** Once Group A unlocks ₹5k–₹25k NBFC credit from Day 21, we measure the **loan auto-repayment rate** and early PAR-30 on Group A.
+> - **Explicit Kill Criteria:** Stop or pivot immediately if customer `STOP`/complaint rate exceeds **5%**, recovery lift is **<10%**, or early **PAR-30 exceeds 5%**."

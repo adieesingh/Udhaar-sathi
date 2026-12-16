@@ -12,7 +12,7 @@
   1. **Cash Stuck in Udhaar:** Regular neighbourhood customers buy on credit; shopkeepers feel awkward chasing friends/neighbours.
   2. **Stocking Crunch:** When wholesale stock arrives, working capital is locked in *udhaar* — but fixed daily/monthly EMIs feel risky when sales dip.
   3. **Paytm's Opportunity:** Turn daily *udhaar* recovery into an underwriting signal & effortless auto-repayment loop.
-* **Placeholder Stat Box (verify before deck freeze):** `[INSERT: Paytm active merchant / Soundbox base & India MSME credit gap with official citations]`
+* **Market Anchor:** India faces a **₹30 lakh crore addressable MSME credit gap** (₹64L Cr addressable debt demand minus ₹34L Cr formal supply — SIDBI–CRISIL). Paytm already serves **1.51 Cr Soundbox/POS subscription merchants** (Q4 FY26), vs **7.5 lakh** financial services customers overall.
 
 ### Speaker Notes
 > "Namaste judges. Meet Ramesh, a kirana owner in Mumbai. Every month he sells ₹1.85 lakh on Paytm, yet when he needs ₹5,000–₹10,000 to restock inventory, he avoids bank loans. Why? Two reasons: his cash is stuck in customer *udhaar*, and fixed EMIs scare him when weekly sales fluctuate. Meanwhile, he's awkward reminding regular customers for money.  
@@ -59,9 +59,9 @@
 ## Slide 4: Paytm's Right to Win & Regulatory Realism (3:15 – 4:00)
 ### Slide Copy
 * **Title:** Why Only Paytm Can Close This Loop Safely
-* **Left Column — Right to Win (vs Standalone Khata Apps):**
+* **Right to Win:**
   * **Closed-Loop UPI + Soundbox Rails:** No manual reconciliation; real-time collection triggers instant 50/50 split.
-  * **Un-fakeable QR Cash-Flow Anchor:** Credit limits are capped at 25% of verified Paytm sales — blocking fake-udhaar gaming.
+  * **Harder-to-Fake QR Cash-Flow Anchor:** Credit limits are capped at 25% of verified Paytm sales (plus circular-UPI graph checks) — blocking fake-udhaar gaming.
   * **Existing Merchant KYC & Licensed NBFC Partners:** Zero need to build a balance sheet or acquire merchants from scratch.
 * **Right Column — Compliance by Design:**
   * **RBI Digital Lending & Fair Practices:** Licensed NBFC balance sheet, KFS/APR transparency, 8:00–19:00 window, max 3 reminders/week, pause on dispute.
@@ -77,15 +77,14 @@
 ## Slide 5: Market Opportunity & 60-Day Pilot Plan (4:00 – 4:35)
 ### Slide Copy
 * **Title:** Addressable Market & One Metric to Prove or Kill the Idea
-* **Top Half — 12–24 Month Capture (Populate sourced numbers):**
-  * **TAM:** `[INSERT: India MSME / Kirana working-capital demand — Source: RBI/IFC/SIDBI]`
-  * **SAM:** `[INSERT: Paytm active QR/Soundbox merchants extending udhaar — Source: Paytm Investor Presentation]`
-  * **SOM (12–24 mo):** `[INSERT: Conservative % of Soundbox base adopting Collections → Credit]`
-* **Bottom Half — 60-Day Mumbai Pilot (150–200 Soundbox Merchants):**
-  * **Days 1–20:** Collections-only baseline (measure recovery lift & customer opt-out rate).
-  * **Days 21–60:** Unlock NBFC working capital with 50% auto-repay.
-  * **North Star Metric:** **45-Day Loan Auto-Repayment Completion Rate (>92%)** + **14-Day Udhaar Recovery Lift** with **Opt-out rate < 3%**.
-  * **Kill Criteria:** Opt-out >5%, digital recovery lift <10%, or early PAR-30 >5%.
+* **Top Half — 12–24 Month Opportunity (Sourced Baselines):**
+  * **TAM:** **₹30 lakh crore** addressable MSME credit gap (₹64L Cr addressable debt demand minus ₹34L Cr formal supply — SIDBI–CRISIL).
+  * **SAM:** **1.51 crore** Paytm Soundbox/POS subscription merchants (Paytm Q4 FY26; vs **7.5 lakh** financial services customers across consumers & merchants).
+  * **SOM (12–24 mo Target):** **1%–2% device adoption (~1.5–3L merchants)** → **25%–35% credit conversion** (₹15–25k line, 3–4 cycles/yr) → **₹180–₹1,000 Cr partner disbursals** (~0.03% of TAM). Paytm earns a fee/commission share, not principal.
+* **Bottom Half — 60-Day Mumbai Pilot (150–200 Soundbox Merchants, Same-Period Control):**
+  * **Group A (Treatment) vs Group B (Control):** Same 60 days (removes seasonal bias). Group A gets AI collections + ₹5k–₹25k NBFC credit from Day 21; Group B uses manual follow-up.
+  * **THE ONE METRIC (Proves or Kills):** **14-Day Overdue Udhaar Recovery Lift of Group A vs Group B (target ≥ 15% lift).** *(Credit proof follows in Step 2 via Days 21–60 auto-repayment rate on Group A.)*
+  * **Guardrails & Kill Criteria:** Kill/pivot if customer opt-out >5%, recovery lift <10%, or early PAR-30 >5%.
 
 ### Speaker Notes
-> "To test this fast without risking capital, our smallest test is a 60-day pilot with 150 to 200 Paytm Soundbox merchants here in Mumbai. Days 1–20 validate polite collections alone; Days 21–60 unlock NBFC working capital. Our single prove-or-kill metric is whether collections lift overdue recovery while keeping opt-outs under 3% and auto-repaying over 92% of working capital within 45 days. If opt-outs cross 5% or recovery doesn't lift, we kill or pivot immediately. Thank you — happy to take questions."
+> "To test this fast without risking capital, our smallest test is a 60-day controlled pilot with 150 to 200 Paytm Soundbox merchants in Mumbai. Running Group A (AI collections + NBFC credit from Day 21) alongside control Group B over the same 60 days removes seasonal effects. Our single prove-or-kill metric is **14-Day Overdue Udhaar Recovery Lift of Group A vs Group B** (targeting ≥15% lift) — which proves the collections hook; credit proof then follows in Days 21–60 through the loan auto-repayment rate on Group A. If recovery doesn't lift, opt-outs cross 5%, or PAR-30 crosses 5%, we stop or pivot immediately. Thank you — happy to take questions."

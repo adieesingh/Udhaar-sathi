@@ -276,7 +276,7 @@ async function assessCredit({ profile, merchant, duesSummary }) {
       'Return ONLY valid JSON: ' +
       '{"riskTier": "low|medium|high", "adjustmentPct": integer between -15 and 10, ' +
       '"keyDrivers": ["3 short factual bullets citing real customer names/numbers from input"], ' +
-      '"merchantExplanation": "3 short factual sentences in simple Hinglish (Roman script) explaining the offer and 50% auto-repay to the shop owner", ' +
+      '"merchantExplanation": "3 short factual sentences in simple Hinglish (Roman script) explaining why the offer is unlocked from receivables & cash flow, and that 50% of customer collections auto-repay it (do not state a specific rupee loan limit number here, as the card shows the exact rounded figure)", ' +
       '"nbfcMemo": "1-2 concise English sentences for the licensed NBFC credit file explaining the qualitative adjustment and anti-gaming anchor"}. ' +
       'Rules: Positive promise-to-pay dates improve confidence (+5 to +10). Disputes, opted-out customers, or heavy single-customer concentration reduce confidence (-5 to -15). ' +
       'Never invent numbers or promise approval beyond the given caps.';
