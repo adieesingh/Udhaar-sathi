@@ -1,0 +1,209 @@
+const express = require('express');
+const path = require('path');
+const agent = require('./agent');
+const credit = require('./credit');
+const { seed } = require('./seed');
+
+const app = express();
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+let db = seed();
+const now = () => new Date();
+const log = (type, text) => db.events.unshift({ t: now().toISOString(), type, text });
+const custOf = (due) => db.customers.find((c) => c.id === due.customerId);
+const isOverdue = (d) => d.status !== 'paid' && d.dueDate < agent.iso(now());
+
+// ---------- Guardrails (RBI fair-practice style, DPDP consent) ----------
+const MAX_REMINDERS_PER_WEEK = 3;
+const CALL_START = 8;
+const CALL_END = 19;
+
+function canContact(due, customer) {
+  if (customer.optedOut) return { ok: false, reason: 'Customer opted out (STOP). No further contact.' };
+  if (due.status === 'disputed') return { ok: false, reason: 'Due is disputed. Contact paused until merchant resolves it.' };
+  if (due.status === 'paid') return { ok: false, reason: 'Already paid.' };
+  const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+  const recent = due.reminders.filter((t) => new Date(t).getTime() > weekAgo).length;
+  if (recent >= MAX_REMINDERS_PER_WEEK) return { ok: false, reason: `Max ${MAX_REMINDERS_PER_WEEK} reminders per week reached.` };
+  if (!db.settings.demoMode) {
+    const h = now().getHours();
+    if (h < CALL_START || h >= CALL_END) return { ok: false, reason: `Outside allowed contact hours (${CALL_START}:00-${CALL_END}:00).` };
+  }
+  return { ok: true };
+}
+
+function view(due) {
+  const c = custOf(due);
+  return {
+    ...due,
+    customer: c,
+    overdue: isOverdue(due),
+    daysOverdue: isOverdue(due) ? Math.round((new Date(agent.iso(now())) - new Date(due.dueDate)) / 86400000) : 0,
+  };
+}
+
+function summary() {
+  const open = db.dues.filter((d) => d.status !== 'paid');
+  const overdue = open.filter(isOverdue);
+  const paid = db.dues.filter((d) => d.status === 'paid');
+  const sum = (a) => a.reduce((s, d) => s + d.amount, 0);
+  return {
+    outstanding: sum(open),
+    overdue: sum(overdue),
+    recovered: sum(paid),
+    recoveryRate: db.dues.length ? Math.round((sum(paid) / sum(db.dues)) * 100) : 0,
+    promised: sum(db.dues.filter((d) => d.status === 'promised')),
+    openCount: open.length,
+  };
+}
+
+// ---------- API ----------
+app.get('/api/state', async (req, res) => {
+  res.json({
+    merchant: db.merchant,
+    settings: db.settings,
+    aiEngine: agent.engineLabel(),
+    summary: summary(),
+    dues: db.dues.map(view),
+    loan: db.loan,
+    events: db.events.slice(0, 30),
+    guardrails: { MAX_REMINDERS_PER_WEEK, CALL_START, CALL_END },
+  });
+});
+
+app.post('/api/settings', (req, res) => {
+  if (typeof req.body.demoMode === 'boolean') db.settings.demoMode = req.body.demoMode;
+  res.json(db.settings);
+});
+
+app.post('/api/reset', (req, res) => {
+  db = seed();
+  res.json({ ok: true });
+});
+
+app.post('/api/dues', (req, res) => {
+  const { name, phone, amount, dueInDays, lang } = req.body;
+  const amt = Number(amount);
+  if (!name || !(amt > 0)) return res.status(400).json({ error: 'Name and a positive amount are required' });
+  let c = db.customers.find((x) => x.name.toLowerCase() === String(name).toLowerCase());
+  if (!c) {
+    c = { id: 'c' + (db.customers.length + 1), name, phone: phone || '+91 90000 00000', lang: ['hi', 'mr', 'en'].includes(lang) ? lang : 'hi' };
+    db.customers.push(c);
+  }
+  const id = 'd' + (db.dues.length + 1);
+  const days = Number.isFinite(Number(dueInDays)) ? Number(dueInDays) : 7;
+  db.dues.push({
+    id,
+    customerId: c.id,
+    amount: amt,
+    dueDate: agent.iso(agent.addDays(now(), days)),
+    status: 'open',
+    promiseDate: null,
+    reminders: [],
+    messages: [],
+    upiLink: `upi://pay?pa=rameshstore@paytm&pn=Ramesh%20General%20Store&am=${amt}&tn=Udhaar%20${id}`,
+    paidAt: null,
+  });
+  log('due', `New due added: ${c.name} owes ₹${amt}`);
+  res.json({ ok: true, id });
+});
+
+app.post('/api/dues/:id/remind', async (req, res) => {
+  const due = db.dues.find((d) => d.id === req.params.id);
+  if (!due) return res.status(404).json({ error: 'Due not found' });
+  const c = custOf(due);
+  const check = canContact(due, c);
+  if (!check.ok) {
+    log('guardrail', `Blocked reminder to ${c.name}: ${check.reason}`);
+    return res.status(409).json({ error: check.reason, guardrail: true });
+  }
+  const out = await agent.generateReminder({ customer: c, merchant: db.merchant, due, reminderCount: due.reminders.length });
+  due.reminders.push(now().toISOString());
+  due.messages.push({ from: 'agent', text: out.text, t: now().toISOString(), engine: out.engine });
+  log('reminder', `AI agent sent reminder #${due.reminders.length} to ${c.name} (${c.lang.toUpperCase()}) for ₹${due.amount}`);
+  res.json({ ok: true, message: out.text, engine: out.engine });
+});
+
+app.post('/api/dues/:id/reply', async (req, res) => {
+  const due = db.dues.find((d) => d.id === req.params.id);
+  if (!due) return res.status(404).json({ error: 'Due not found' });
+  const text = String(req.body.text || '').trim();
+  if (!text) return res.status(400).json({ error: 'Empty reply' });
+  const c = custOf(due);
+  due.messages.push({ from: 'customer', text, t: now().toISOString() });
+
+  const r = await agent.interpretReply({ customer: c, due, text, today: now() });
+  let status = due.status;
+  let eventText = '';
+
+  if (r.intent === 'promise') {
+    status = 'promised';
+    due.promiseDate = r.promiseDate;
+    eventText = `${c.name} promised to pay ₹${due.amount} on ${r.promiseDate}. Follow-up scheduled.`;
+  } else if (r.intent === 'dispute') {
+    status = 'disputed';
+    eventText = `${c.name} disputes the ₹${due.amount} due. Reminders paused, merchant alerted.`;
+  } else if (r.intent === 'opt_out') {
+    c.optedOut = true;
+    eventText = `${c.name} opted out. No further contact.`;
+  } else if (r.intent === 'claims_paid') {
+    eventText = `${c.name} says they have paid ₹${due.amount}. Merchant to verify.`;
+  } else if (r.intent === 'cannot_pay') {
+    eventText = `${c.name} cannot pay right now. Flagged for merchant (partial payment possible).`;
+  } else {
+    eventText = `${c.name} replied but intent unclear. Agent asked for a date.`;
+  }
+  due.status = status;
+  due.messages.push({ from: 'agent', text: r.reply, t: now().toISOString(), engine: r.engine, intent: r.intent, promiseDate: r.promiseDate });
+  log('reply', eventText);
+  res.json({ ok: true, intent: r.intent, promiseDate: r.promiseDate, reply: r.reply, engine: r.engine });
+});
+
+app.post('/api/dues/:id/resolve', (req, res) => {
+  const due = db.dues.find((d) => d.id === req.params.id);
+  if (!due) return res.status(404).json({ error: 'Due not found' });
+  if (due.status === 'disputed') due.status = 'open';
+  log('due', `Merchant resolved dispute for ${custOf(due).name}. Due reopened.`);
+  res.json({ ok: true });
+});
+
+app.post('/api/dues/:id/pay', (req, res) => {
+  const due = db.dues.find((d) => d.id === req.params.id);
+  if (!due) return res.status(404).json({ error: 'Due not found' });
+  if (due.status === 'paid') return res.status(409).json({ error: 'Already paid' });
+  const c = custOf(due);
+  const wasLate = isOverdue(due);
+  due.status = 'paid';
+  due.paidAt = now().toISOString();
+  db.history.push({ customerId: due.customerId, amount: due.amount, onTime: !wasLate });
+  const split = credit.applyCollection(db, due.amount);
+  db.recoveredTotal += due.amount;
+  due.messages.push({ from: 'system', text: `UPI payment of ₹${due.amount} received from ${c.name}.`, t: now().toISOString() });
+  let msg = `₹${due.amount} collected from ${c.name} via UPI.`;
+  if (split.toLoan > 0) msg += ` ₹${split.toLoan} auto-repaid towards loan, ₹${split.toMerchant} to merchant.`;
+  log('payment', msg);
+  res.json({ ok: true, split });
+});
+
+app.get('/api/credit', async (req, res) => {
+  const profile = credit.creditProfile(db);
+  const explanation = await agent.explainCredit(profile, db.merchant);
+  res.json({ profile, explanation, loan: db.loan });
+});
+
+app.post('/api/credit/accept', (req, res) => {
+  try {
+    const loan = credit.takeLoan(db, Number(req.body.amount));
+    log('credit', `Merchant accepted working capital of ₹${loan.principal} (fee ₹${loan.fee}). Auto-repays from customer collections.`);
+    res.json({ ok: true, loan });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+const PORT = process.env.PORT || 3000;
+if (require.main === module) {
+  app.listen(PORT, () => console.log(`Udhaar Saathi running on http://localhost:${PORT}  [AI: ${agent.engineLabel()}]`));
+}
+module.exports = app;

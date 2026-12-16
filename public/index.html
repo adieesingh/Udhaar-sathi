@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Udhaar Saathi</title>
+<style>
+  :root{
+    --navy:#0b2a5b; --blue:#0a74da; --cyan:#00b9f1; --bg:#f3f6fb; --card:#fff; --ink:#14213d; --muted:#64748b;
+    --line:#e3e9f3; --green:#12a150; --red:#d92d20; --amber:#d98e04; --purple:#6d4aff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+  header{background:linear-gradient(120deg,var(--navy),var(--blue));color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  .brand{font-weight:800;font-size:20px;letter-spacing:.2px}
+  .brand small{display:block;font-weight:500;font-size:12px;opacity:.8}
+  .hright{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px}
+  .pill{background:rgba(255,255,255,.16);padding:6px 10px;border-radius:999px}
+  .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:12px}
+  nav{display:flex;gap:6px;padding:12px 20px 0;max-width:1100px;margin:0 auto}
+  nav button{border:0;background:transparent;padding:10px 16px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
+  nav button.on{color:var(--blue);border-bottom-color:var(--blue)}
+  main{max-width:1100px;margin:0 auto;padding:16px 20px 60px}
+  .grid{display:grid;gap:14px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .kpi .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+  .kpi .v{font-size:26px;font-weight:800;margin-top:4px}
+  .kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
+  h2{margin:18px 0 10px;font-size:17px}
+  h3{margin:0 0 8px;font-size:15px}
+  .feed{list-style:none;margin:0;padding:0}
+  .feed li{padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;font-size:14px}
+  .feed li:last-child{border:0}
+  .dot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none;background:var(--blue)}
+  .dot.payment{background:var(--green)} .dot.guardrail{background:var(--red)} .dot.credit{background:var(--purple)} .dot.reply{background:var(--amber)}
+  .tm{color:var(--muted);font-size:11px;margin-left:auto;white-space:nowrap}
+  .due{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center}
+  .due .who{font-weight:700}
+  .due .sub{color:var(--muted);font-size:13px}
+  .amt{font-size:20px;font-weight:800;text-align:right}
+  .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .chip{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
+  .chip.open{background:#e8f0fe;color:var(--blue)} .chip.promised{background:#fff4d6;color:var(--amber)}
+  .chip.paid{background:#dcf6e7;color:var(--green)} .chip.disputed{background:#fde4e1;color:var(--red)}
+  .chip.over{background:#fde4e1;color:var(--red)}
+  button.b{border:1px solid var(--line);background:#fff;padding:8px 12px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}
+  button.b.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  button.b.good{background:var(--green);border-color:var(--green);color:#fff}
+  button.b:disabled{opacity:.5;cursor:not-allowed}
+  input,select{padding:9px 10px;border:1px solid var(--line);border-radius:9px;font-size:14px;width:100%;background:#fff}
+  .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+  .form label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+  /* chat drawer */
+  .ov{position:fixed;inset:0;background:rgba(10,20,40,.45);display:none;z-index:20}
+  .ov.on{display:block}
+  .drawer{position:absolute;right:0;top:0;bottom:0;width:min(440px,100%);background:#ece5dd;display:flex;flex-direction:column}
+  .dh{background:#075e54;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+  .dh small{display:block;opacity:.8;font-size:12px}
+  .msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+  .m{max-width:82%;padding:8px 11px;border-radius:10px;font-size:14px;white-space:pre-wrap;line-height:1.35;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+  .m.agent{background:#fff;align-self:flex-start}
+  .m.customer{background:#dcf8c6;align-self:flex-end}
+  .m.system{background:#fff3c4;align-self:center;font-size:12px}
+  .m .meta{display:block;font-size:10px;color:#667;margin-top:4px}
+  .tag{display:inline-block;background:#eef;color:#334;border-radius:6px;padding:1px 6px;font-size:10px;margin-right:4px}
+  .compose{background:#f0f0f0;padding:10px}
+  .quick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .quick button{border:1px solid #cfd8dc;background:#fff;border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer}
+  .crow{display:flex;gap:8px}
+  .hint{font-size:11px;color:#556;margin-bottom:6px}
+  /* credit */
+  .score{font-size:54px;font-weight:900;color:var(--navy);line-height:1}
+  .bar{height:10px;background:#e8eef8;border-radius:999px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--blue))}
+  .offer{background:linear-gradient(135deg,#0b2a5b,#0a74da);color:#fff;border:0}
+  .offer .big{font-size:38px;font-weight:900}
+  .offer input{color:#000}
+  .two{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .kv:last-child{border:0}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111c33;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:50;max-width:90%}
+  .note{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Udhaar Saathi<small>AI collections + dues-backed credit for merchants</small></div>
+  <div class="hright">
+    <span class="pill" id="mname"></span>
+    <span class="pill" id="bal"></span>
+    <span class="pill" id="eng"></span>
+    <label class="pill" style="cursor:pointer"><input type="checkbox" id="demo" style="width:auto;margin-right:6px">Demo mode (ignore contact hours)</label>
+    <button class="btn-ghost" onclick="resetAll()">Reset demo</button>
+  </div>
+</header>
+<nav>
+  <button data-t="dash" class="on">Dashboard</button>
+  <button data-t="dues">Dues</button>
+  <button data-t="credit">Credit</button>
+</nav>
+<main>
+  <section id="t-dash"></section>
+  <section id="t-dues" style="display:none"></section>
+  <section id="t-credit" style="display:none"></section>
+</main>
+
+<div class="ov" id="ov" onclick="if(event.target===this)closeChat()">
+  <div class="drawer">
+    <div class="dh"><div><b id="ch-name"></b><small id="ch-sub"></small></div><button class="btn-ghost" onclick="closeChat()">Close</button></div>
+    <div class="msgs" id="msgs"></div>
+    <div class="compose">
+      <div class="hint">Customer side simulator: type what the customer would reply on WhatsApp.</div>
+      <div class="quick" id="quick"></div>
+      <div class="crow"><input id="rep" placeholder="Customer reply..." onkeydown="if(event.key==='Enter')sendReply()"><button class="b primary" onclick="sendReply()">Send</button></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let S = null, C = null, curDue = null, tab = 'dash';
+const inr = n => '₹' + Number(n).toLocaleString('en-IN');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tm = t => new Date(t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(window._tt);window._tt=setTimeout(()=>t.style.display='none',3200);}
+async function api(path, method='GET', body){
+  const r = await fetch('/api/'+path,{method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw Object.assign(new Error(j.error||'Request failed'),{data:j});
+  return j;
+}
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  tab=b.dataset.t;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  ['dash','dues','credit'].forEach(t=>document.getElementById('t-'+t).style.display=t===tab?'block':'none');
+  if(tab==='credit') loadCredit();
+});
+document.getElementById('demo').onchange=async e=>{await api('settings','POST',{demoMode:e.target.checked});toast(e.target.checked?'Demo mode on: contact hours ignored':'Contact hours enforced (8:00-19:00)');};
+
+async function load(){
+  S = await api('state');
+  document.getElementById('mname').textContent = S.merchant.name;
+  document.getElementById('bal').textContent = 'Balance ' + inr(S.merchant.balance);
+  document.getElementById('eng').textContent = 'AI: ' + (S.aiEngine.startsWith('Rule') ? 'rules fallback' : S.aiEngine);
+  document.getElementById('eng').title = S.aiEngine;
+  document.getElementById('demo').checked = S.settings.demoMode;
+  renderDash(); renderDues();
+  if(tab==='credit') loadCredit();
+  if(curDue) renderChat();
+}
+
+function renderDash(){
+  const s = S.summary;
+  const feed = S.events.length ? S.events.map(e=>`<li><span class="dot ${esc(e.type)}"></span><span>${esc(e.text)}</span><span class="tm">${tm(e.t)}</span></li>`).join('') :
+    '<li><span class="note">No activity yet. Go to Dues and send an AI reminder.</span></li>';
+  document.getElementById('t-dash').innerHTML = `
+    <div class="grid kpis" style="margin-top:6px">
+      <div class="card kpi"><div class="l">Stuck in udhaar</div><div class="v">${inr(s.outstanding)}</div><div class="s">${s.openCount} open dues</div></div>
+      <div class="card kpi"><div class="l">Overdue</div><div class="v" style="color:var(--red)">${inr(s.overdue)}</div><div class="s">needs follow-up</div></div>
+      <div class="card kpi"><div class="l">Promised</div><div class="v" style="color:var(--amber)">${inr(s.promised)}</div><div class="s">customer gave a date</div></div>
+      <div class="card kpi"><div class="l">Recovered</div><div class="v" style="color:var(--green)">${inr(s.recovered)}</div><div class="s">${s.recoveryRate}% of all dues</div></div>
+    </div>
+    <h2>Live activity</h2>
+    <div class="card"><ul class="feed">${feed}</ul></div>
+    <p class="note">Guardrails active: max ${S.guardrails.MAX_REMINDERS_PER_WEEK} reminders per due per week, contact only ${S.guardrails.CALL_START}:00-${S.guardrails.CALL_END}:00 (when demo mode is off), STOP opt-out honoured, disputed dues paused.</p>`;
+}
+
+function statusChip(d){
+  const lbl={open:'Open',promised:'Promised',paid:'Paid',disputed:'Disputed'}[d.status]||d.status;
+  let h=`<span class="chip ${d.status}">${lbl}</span>`;
+  if(d.overdue) h+=`<span class="chip over">${d.daysOverdue}d overdue</span>`;
+  return h;
+}
+
+function renderDues(){
+  const order={open:1,promised:2,disputed:3,paid:4};
+  const list=[...S.dues].sort((a,b)=>(order[a.status]-order[b.status])||(b.daysOverdue-a.daysOverdue));
+  const cards=list.map(d=>`
+    <div class="card due">
+      <div>
+        <div class="who">${esc(d.customer.name)} ${statusChip(d)}</div>
+        <div class="sub">${esc(d.customer.phone)} · ${d.customer.lang.toUpperCase()} · due ${esc(d.dueDate)}${d.promiseDate?` · promised ${esc(d.promiseDate)}`:''} · ${d.reminders.length} reminder(s)${d.customer.optedOut?' · OPTED OUT':''}</div>
+      </div>
+      <div class="amt">${inr(d.amount)}</div>
+      <div class="acts">
+        ${d.status!=='paid'?`<button class="b primary" onclick="remind('${d.id}')">Send AI reminder</button>`:''}
+        <button class="b" onclick="openChat('${d.id}')">Open chat${d.messages.length?` (${d.messages.length})`:''}</button>
+        ${d.status!=='paid'?`<button class="b good" onclick="pay('${d.id}')">Simulate UPI payment</button>`:''}
+        ${d.status==='disputed'?`<button class="b" onclick="resolve('${d.id}')">Resolve dispute</button>`:''}
+      </div>
+    </div>`).join('');
+  document.getElementById('t-dues').innerHTML = `
+    <div class="card" style="margin-top:6px">
+      <h3>Add a due</h3>
+      <div class="form">
+        <div><label>Customer name</label><input id="n-name" placeholder="e.g. Suresh Jadhav"></div>
+        <div><label>Amount (₹)</label><input id="n-amt" type="number" min="1" placeholder="2000"></div>
+        <div><label>Due in (days)</label><input id="n-days" type="number" value="7"></div>
+        <div><label>Customer language</label><select id="n-lang"><option value="hi">Hindi</option><option value="mr">Marathi</option><option value="en">English</option></select></div>
+        <div><button class="b primary" style="width:100%" onclick="addDue()">Add due</button></div>
+      </div>
+    </div>
+    <h2>Customer dues</h2>
+    <div class="grid">${cards}</div>`;
+}
+
+async function addDue(){
+  try{
+    await api('dues','POST',{name:v('n-name'),amount:v('n-amt'),dueInDays:v('n-days'),lang:v('n-lang')});
+    toast('Due added'); await load();
+  }catch(e){toast(e.message)}
+}
+const v = id => document.getElementById(id).value;
+
+async function remind(id){
+  try{ const r=await api('dues/'+id+'/remind','POST'); toast('Reminder sent ('+r.engine+')'); await load(); openChat(id); }
+  catch(e){ toast((e.data&&e.data.guardrail?'Guardrail: ':'')+e.message); await load(); }
+}
+async function pay(id){
+  try{ const r=await api('dues/'+id+'/pay','POST'); toast(r.split.toLoan?`Paid. ${inr(r.split.toLoan)} auto-repaid to loan`:'UPI payment received'); await load(); }
+  catch(e){toast(e.message)}
+}
+async function resolve(id){ await api('dues/'+id+'/resolve','POST'); await load(); }
+
+const QUICK = {
+  hi:['Friday ko de dungi','Kal tak bhej dunga','Maine ye saaman nahi liya, galat hai','Abhi paisa nahi hai','Bhej diya','STOP'],
+  mr:['Shukravar la deto','Udya pathavto','Mi ghetle nahi, chukich aahe','Atta paise nahi','STOP'],
+  en:['I will pay on Monday','Will send in 3 days','This amount is wrong','Cannot pay right now','STOP']
+};
+function openChat(id){curDue=id;document.getElementById('ov').classList.add('on');renderChat();}
+function closeChat(){curDue=null;document.getElementById('ov').classList.remove('on');}
+function renderChat(){
+  const d=S.dues.find(x=>x.id===curDue); if(!d) return;
+  document.getElementById('ch-name').textContent=d.customer.name;
+  document.getElementById('ch-sub').textContent=`${inr(d.amount)} due · ${d.customer.lang.toUpperCase()} · ${d.status}`;
+  const html=d.messages.length?d.messages.map(m=>{
+    let meta='';
+    if(m.from==='agent'){meta=`<span class="meta"><span class="tag">AI agent</span>${m.intent?`<span class="tag">intent: ${esc(m.intent)}</span>`:''}${m.promiseDate?`<span class="tag">date: ${esc(m.promiseDate)}</span>`:''}<span class="tag">${esc(m.engine||'')}</span>${tm(m.t)}</span>`;}
+    else meta=`<span class="meta">${tm(m.t)}</span>`;
+    return `<div class="m ${esc(m.from)}">${esc(m.text)}${meta}</div>`;
+  }).join(''):'<div class="m system">No messages yet. Close this and tap "Send AI reminder".</div>';
+  const box=document.getElementById('msgs'); box.innerHTML=html; box.scrollTop=box.scrollHeight;
+  document.getElementById('quick').innerHTML=(QUICK[d.customer.lang]||QUICK.en).map(q=>`<button onclick="document.getElementById('rep').value=this.textContent;sendReply()">${esc(q)}</button>`).join('');
+}
+async function sendReply(){
+  const el=document.getElementById('rep'); const text=el.value.trim(); if(!text||!curDue) return;
+  el.value='';
+  try{ await api('dues/'+curDue+'/reply','POST',{text}); await load(); }catch(e){toast(e.message)}
+}
+
+async function loadCredit(){
+  C = await api('credit');
+  const p=C.profile, l=C.loan;
+  const el=document.getElementById('t-credit');
+  let offer='';
+  if(l && l.outstanding>0){
+    const pct=Math.round((l.repaid/l.total)*100);
+    offer=`<div class="card offer"><h3>Active working capital</h3>
+      <div class="big">${inr(l.outstanding)} <span style="font-size:15px;font-weight:500">left to repay</span></div>
+      <p>Borrowed ${inr(l.principal)} + fee ${inr(l.fee)}. ${p.autoRepayPct}% of every customer payment is auto-deducted, no separate EMI.</p>
+      <div class="bar" style="background:rgba(255,255,255,.25)"><i style="width:${pct}%;background:#fff"></i></div>
+      <p class="note" style="color:#dbe7ff">${pct}% repaid. Go to Dues and simulate customer payments to watch it repay itself.</p></div>`;
+  } else if(p.eligible && p.limit>=500){
+    offer=`<div class="card offer"><h3>Pre-approved for you</h3>
+      <div class="big">${inr(p.limit)}</div>
+      <p>${esc(C.explanation.text)}</p>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="loanamt" type="number" step="500" min="500" max="${p.limit}" value="${p.limit}" style="max-width:160px"><button class="b" onclick="takeLoan()">Get money now</button></div>
+      <p class="note" style="color:#dbe7ff">Fee ${p.feePct}% flat for up to 30 days (illustrative). Offer would be funded by Paytm's licensed lending partner.${l&&l.outstanding===0?' Previous loan fully repaid.':''}</p></div>`;
+  } else {
+    offer=`<div class="card"><h3>No offer yet</h3><p>${esc(C.explanation.text)}</p></div>`;
+  }
+  el.innerHTML=`
+    <div class="grid two" style="margin-top:6px">
+      <div class="card">
+        <h3>Merchant credit score</h3>
+        <div class="score">${p.score}<span style="font-size:20px;color:var(--muted)">/100</span></div>
+        <div class="bar" style="margin:10px 0"><i style="width:${p.score}%"></i></div>
+        <div class="kv"><span>Customers paying on time</span><b>${Math.round(p.onTimeRate*100)}%</b></div>
+        <div class="kv"><span>Money stuck in udhaar</span><b>${inr(p.openAmount)}</b></div>
+        <div class="kv"><span>Expected to be recovered</span><b>${inr(p.expectedRecoverable)}</b></div>
+        <div class="kv"><span>Monthly sales</span><b>${inr(p.monthlySales)}</b></div>
+        <p class="note">Score comes from receivables quality and cash flow, not a loan application. Recovering dues through Udhaar Saathi improves it.</p>
+      </div>
+      ${offer}
+    </div>`;
+}
+async function takeLoan(){
+  try{ await api('credit/accept','POST',{amount:Number(v('loanamt'))}); toast('Loan disbursed to your balance'); await load(); }
+  catch(e){toast(e.message)}
+}
+async function resetAll(){ await api('reset','POST'); curDue=null; closeChat(); toast('Demo reset'); await load(); }
+
+load();
+</script>
+</body>
+</html>
