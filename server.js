@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const agent = require('./agent');
 const credit = require('./credit');
+const growth = require('./growth');
 const { seed } = require('./seed');
 
 const app = express();
@@ -14,7 +15,7 @@ const now = () => new Date();
 const log = (type, text) => db.events.unshift({ t: now().toISOString(), type, text });
 const custOf = (due) => db.customers.find((c) => c.id === due.customerId);
 const isOverdue = (d) => d.status !== 'paid' && d.dueDate < agent.iso(now());
-const invalidateCredit = () => { db.creditCache = null; };
+const invalidateCredit = () => { db.creditCache = null; db.productsCache = null; db.growthCache = null; };
 
 // ---------- Guardrails (RBI fair-practice style, DPDP consent) ----------
 const MAX_REMINDERS_PER_WEEK = 3;
@@ -79,6 +80,28 @@ function buildDuesSignals() {
         lastIntent: lastAgentReply ? lastAgentReply.intent : null,
       };
     });
+}
+
+function buildMerchantSignals() {
+  const s = summary();
+  const disputedCount = db.dues.filter((d) => d.status === 'disputed').length;
+  const promisedCount = db.dues.filter((d) => d.status === 'promised').length;
+  const optedOutCount = db.customers.filter((c) => c.optedOut).length;
+  return {
+    openAmount: s.outstanding,
+    overdueAmount: s.overdue,
+    openCount: s.openCount,
+    recoveryRate: s.recoveryRate,
+    promisedCount,
+    disputedCount,
+    optedOutCount,
+    cashPayments: (db.paymentModes && db.paymentModes.cash) || 0,
+    upiPayments: (db.paymentModes && db.paymentModes.upi) || 0,
+    recoveredTotal: db.recoveredTotal || 0,
+    hasActiveLoan: !!(db.loan && db.loan.outstanding > 0),
+    loanOutstanding: db.loan ? db.loan.outstanding : 0,
+    interestedProducts: db.interestedProducts || [],
+  };
 }
 
 // ---------- API ----------
@@ -206,6 +229,8 @@ app.post('/api/dues/:id/pay', (req, res) => {
   due.paidAt = now().toISOString();
   db.history.push({ customerId: due.customerId, amount: due.amount, onTime: !wasLate });
   const split = credit.applyCollection(db, due.amount, mode);
+  if (!db.paymentModes) db.paymentModes = { upi: 0, cash: 0 };
+  db.paymentModes[mode] = (db.paymentModes[mode] || 0) + 1;
   db.recoveredTotal += due.amount;
   invalidateCredit();
   due.messages.push({
@@ -257,7 +282,130 @@ app.post('/api/credit/accept', (req, res) => {
   }
 });
 
+app.get('/api/recommendations', wrap(async (req, res) => {
+  const force = req.query.refresh === '1';
+  const signals = buildMerchantSignals();
+  if (!db.productsCache || force) {
+    const profile = db.creditCache ? db.creditCache.profile : credit.creditProfile(db);
+    const result = await agent.recommendPaytmProducts({ merchant: db.merchant, profile, signals });
+    db.productsCache = result;
+  }
+  res.json({
+    ...db.productsCache,
+    signals,
+    interestedProducts: db.interestedProducts || [],
+    catalog: agent.PAYTM_PRODUCTS,
+  });
+}));
+
+app.post('/api/recommendations/interest', (req, res) => {
+  const productId = String(req.body?.productId || '').trim();
+  const prod = agent.PAYTM_PRODUCTS.find((p) => p.id === productId);
+  if (!prod) return res.status(400).json({ error: 'Unknown Paytm product ID' });
+  if (!db.interestedProducts) db.interestedProducts = [];
+  if (!db.interestedProducts.includes(productId)) {
+    db.interestedProducts.push(productId);
+    log('product', `Merchant requested interest in ${prod.name} (demo).`);
+  }
+  res.json({ ok: true, product: prod, interestedProducts: db.interestedProducts });
+});
+
+// ---------- Growth & Surplus Coach API ----------
+app.get('/api/growth', wrap(async (req, res) => {
+  const force = req.query.refresh === '1';
+  const gState = growth.getGrowthState(db);
+  const profile = growth.computeGrowthProfile(db);
+  if (!db.growthCache || force) {
+    const signals = buildMerchantSignals();
+    db.growthCache = await agent.generateGrowthPlan({ merchant: db.merchant, growthProfile: profile, signals });
+  }
+  const projections = {};
+  if (profile.safeToInvest) {
+    for (const id of growth.ALLOWED_SWEEP_TYPES) {
+      projections[id] = {
+        min: growth.computeMonthlyProjection(profile.suggestedDailyMin, id),
+        max: growth.computeMonthlyProjection(profile.suggestedDailyMax, id),
+      };
+    }
+  }
+  res.json({
+    profile,
+    projections,
+    advice: db.growthCache,
+    savingsPlan: gState.savingsPlan,
+    sweepMeta: growth.SWEEP_META,
+    dailyLogs: gState.dailyLogs.slice(-10),
+    coachMessages: gState.coachMessages.slice(-20),
+  });
+}));
+
+app.post('/api/growth/stock', (req, res) => {
+  try {
+    const out = growth.recordStockPurchase(db, req.body?.amount, req.body?.note);
+    invalidateCredit();
+    log('growth', `Merchant logged stock (maal) purchase of ₹${out.amount.toLocaleString('en-IN')}. Balance ₹${out.balanceAfter.toLocaleString('en-IN')}.`);
+    res.json({ ok: true, ...out, profile: growth.computeGrowthProfile(db) });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+app.post('/api/growth/simulate-day', (req, res) => {
+  try {
+    const { entry, profile } = growth.simulateSalesDay(db, req.body?.boostPct ?? 35);
+    invalidateCredit();
+    let msg = `Day ${entry.day} Paytm QR sales: ₹${entry.sales.toLocaleString('en-IN')} (${entry.boostPct >= 0 ? '+' : ''}${entry.boostPct}% vs baseline).`;
+    if (entry.toLoan > 0) msg += ` ₹${entry.toLoan.toLocaleString('en-IN')} auto-routed to loan.`;
+    if (entry.sweptToSavings > 0) msg += ` ₹${entry.sweptToSavings.toLocaleString('en-IN')} swept to savings.`;
+    log('growth', msg);
+    res.json({ ok: true, entry, profile });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+app.post('/api/growth/sweep', (req, res) => {
+  try {
+    if (req.body?.action === 'pause') {
+      const plan = growth.pauseSavingsPlan(db);
+      invalidateCredit();
+      if (plan) log('growth', `Daily savings sweep paused (${plan.label}).`);
+      return res.json({ ok: true, savingsPlan: plan, profile: growth.computeGrowthProfile(db) });
+    }
+    const plan = growth.activateSavingsPlan(db, {
+      type: req.body?.type,
+      dailyAmount: req.body?.dailyAmount,
+      consent: !!req.body?.consent,
+    });
+    invalidateCredit();
+    log('growth', `Opt-in daily sweep enabled: ₹${plan.dailyAmount}/day into ${plan.label}.`);
+    res.json({ ok: true, savingsPlan: plan, profile: growth.computeGrowthProfile(db) });
+  } catch (e) {
+    res.status(e.guardrail ? 409 : 400).json({ error: e.message, guardrail: !!e.guardrail });
+  }
+});
+
+app.post('/api/growth/ask', wrap(async (req, res) => {
+  const text = String(req.body?.text || '').trim();
+  if (!text) return res.status(400).json({ error: 'Please type a question for the AI Coach.' });
+  const gState = growth.getGrowthState(db);
+  const profile = growth.computeGrowthProfile(db);
+  gState.coachMessages.push({ from: 'merchant', text, t: now().toISOString() });
+  const out = await agent.askGrowthCoach({
+    merchant: db.merchant,
+    growthProfile: profile,
+    question: text,
+    history: gState.coachMessages,
+  });
+  const aiMsg = { from: 'ai', text: out.reply, actionTag: out.actionTag, safeAmountHint: out.safeAmountHint, engine: out.engine, t: now().toISOString() };
+  gState.coachMessages.push(aiMsg);
+  res.json({ ok: true, message: aiMsg, profile });
+}));
+
 const PORT = process.env.PORT || 3000;
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: `API route not found: ${req.method} ${req.originalUrl}` });
+});
 if (require.main === module) {
   app.listen(PORT, () => console.log(`Udhaar Saathi running on http://localhost:${PORT}  [AI: ${agent.engineLabel()}]`));
 }

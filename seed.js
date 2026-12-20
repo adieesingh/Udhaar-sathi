@@ -65,6 +65,19 @@ function seed() {
     loan: null,
     events: [],
     recoveredTotal: 0,
+    paymentModes: { upi: 0, cash: 0 },
+    interestedProducts: [],
+    growth: {
+      restockBuffer: 8000,
+      stockSpendTotal: 5000,
+      dailyLogs: [
+        { day: 1, date: iso(addDays(today, -3)), sales: 7950, baselineDaily: 6167, boostPct: 29, extraLift: 1783, toLoan: 0, sweptToSavings: 0, isPostLoan: true },
+        { day: 2, date: iso(addDays(today, -2)), sales: 8400, baselineDaily: 6167, boostPct: 36, extraLift: 2233, toLoan: 0, sweptToSavings: 0, isPostLoan: true },
+        { day: 3, date: iso(addDays(today, -1)), sales: 8625, baselineDaily: 6167, boostPct: 40, extraLift: 2458, toLoan: 0, sweptToSavings: 0, isPostLoan: true },
+      ],
+      savingsPlan: null,
+      coachMessages: [],
+    },
   };
 }
 

@@ -305,4 +305,393 @@ async function explainCredit(profile, merchant) {
   return { text: res.merchantExplanation, engine: res.engine };
 }
 
-module.exports = { generateReminder, interpretReply, assessCredit, explainCredit, iso, addDays, hasKey: () => !!PROVIDER, engineLabel: () => PROVIDER === 'groq' ? 'Groq (' + GROQ_MODEL + ')' : PROVIDER === 'claude' ? 'Claude API' : ALLOW_FALLBACK ? 'Rule-based fallback (offline backup)' : 'AI NOT CONFIGURED: add GROQ_API_KEY to .env' };
+// ---------- AI Paytm product recommendations ----------
+
+const PAYTM_PRODUCTS = [
+  {
+    id: 'soundbox',
+    name: 'Paytm Soundbox (4G)',
+    category: 'Payments',
+    tagline: 'Instant voice alerts in Hindi/Marathi/English for every UPI payment.',
+    ctaLabel: 'Request Soundbox',
+    partnerNote: 'Subscription hardware (illustrative demo).',
+  },
+  {
+    id: 'qr_standee',
+    name: 'Paytm All-in-One UPI QR',
+    category: 'Payments',
+    tagline: 'Accept any UPI app on one QR with automatic settlement tracking.',
+    ctaLabel: 'Activate QR Standee',
+    partnerNote: 'Zero-setup merchant QR (illustrative demo).',
+  },
+  {
+    id: 'merchant_loan',
+    name: 'Paytm Working Capital',
+    category: 'Credit',
+    tagline: 'Dues-backed loan that auto-repays from collections with no separate EMI.',
+    ctaLabel: 'Check Credit Offer',
+    partnerNote: 'Offered via Paytm licensed NBFC partner (illustrative).',
+  },
+  {
+    id: 'edc_pos',
+    name: 'Paytm Card Machine (POS)',
+    category: 'Payments',
+    tagline: 'Accept debit/credit cards & EMI alongside UPI for bigger tickets.',
+    ctaLabel: 'Request POS Demo',
+    partnerNote: 'For higher monthly sales merchants (illustrative).',
+  },
+  {
+    id: 'business_app',
+    name: 'Paytm for Business Ledger',
+    category: 'Tools',
+    tagline: 'Daily settlement summaries, GST-ready records & instant payment links.',
+    ctaLabel: 'Enable Smart Reports',
+    partnerNote: 'Included inside merchant app (illustrative).',
+  },
+  {
+    id: 'shop_insurance',
+    name: 'Paytm Shop Protection',
+    category: 'Insurance',
+    tagline: 'Cover stock and shop risks like fire, theft or sudden disruption.',
+    ctaLabel: 'View Coverage',
+    partnerNote: 'Offered via licensed insurer partner (illustrative).',
+  },
+  {
+    id: 'savings_sweep',
+    name: 'Digital Gold Savings Sweep',
+    category: 'Savings',
+    tagline: 'Auto-save a small part of recovered udhaar once loans are cleared.',
+    ctaLabel: 'Explore Savings',
+    partnerNote: 'Market-linked / illustrative demo only.',
+  },
+];
+
+function ruleRecommendPaytmProducts({ merchant, profile, signals }) {
+  const picks = [];
+  if (!signals.hasActiveLoan && profile.eligible && profile.limit >= 500) {
+    picks.push({
+      id: 'merchant_loan',
+      matchScore: 95,
+      badge: 'Best Fit',
+      headline: `₹${profile.limit.toLocaleString('en-IN')} working capital ready`,
+      reason: `Aapka ₹${signals.openAmount.toLocaleString('en-IN')} udhaar baaki hai aur credit score ${profile.score}/100 hai — bina alag EMI ke auto-repay loan aapke stock ke liye sahi rahega.`,
+      impact: '50% of collections auto-repay loan',
+    });
+  }
+  if (signals.cashPayments > signals.upiPayments || signals.overdueAmount > 0) {
+    picks.push({
+      id: 'soundbox',
+      matchScore: 90,
+      badge: 'Daily Hook',
+      headline: 'Cash & UPI dono par turant voice alert',
+      reason: `Aapke ${signals.cashPayments} cash vs ${signals.upiPayments} UPI logs aur ₹${signals.overdueAmount.toLocaleString('en-IN')} overdue dues hain — Soundbox se counter pe instant confirmation aur digital trail banta hai.`,
+      impact: 'Faster reconciliation & fewer missed payments',
+    });
+  }
+  if (merchant.monthlySales >= 150000) {
+    picks.push({
+      id: 'edc_pos',
+      matchScore: 84,
+      badge: 'Grow Sales',
+      headline: 'High-value customers ke liye Card + EMI',
+      reason: `Aapki monthly sales ₹${merchant.monthlySales.toLocaleString('en-IN')} hai — Card Machine se bade orders cash ya udhaar ke bina turant settle honge.`,
+      impact: 'Lower udhaar dependency on large bills',
+    });
+  }
+  if (picks.length < 3) {
+    picks.push({
+      id: 'qr_standee',
+      matchScore: 82,
+      badge: 'Essential',
+      headline: 'Ek QR se saare UPI apps accept karein',
+      reason: `${signals.openCount} open dues ke liye har reminder mein UPI QR link bhejkar recovery fast kar sakte hain.`,
+      impact: 'Stronger verified QR cash-flow trail',
+    });
+  }
+  if (picks.length < 3) {
+    picks.push({
+      id: 'shop_insurance',
+      matchScore: 76,
+      badge: 'Protect',
+      headline: 'Shop stock aur cash flow ko secure rakhein',
+      reason: `₹${merchant.monthlySales.toLocaleString('en-IN')}/month business ke liye simple shop protection unexpected nuksaan se bachata hai.`,
+      impact: 'Peace of mind for inventory & store',
+    });
+  }
+  const seen = new Set();
+  const top = picks.filter((p) => !seen.has(p.id) && seen.add(p.id)).slice(0, 3).map((p) => ({
+    ...p,
+    product: PAYTM_PRODUCTS.find((x) => x.id === p.id),
+  }));
+  return {
+    summary: `${merchant.owner}ji ke ₹${merchant.monthlySales.toLocaleString('en-IN')}/month business aur live udhaar data ke hisaab se yeh top 3 Paytm products best fit hain.`,
+    recommendations: top,
+  };
+}
+
+/**
+ * Uses the LLM to pick and explain the top 3 Paytm ecosystem products
+ * tailored strictly to the merchant's live business and udhaar signals.
+ */
+async function recommendPaytmProducts({ merchant, profile, signals }) {
+  if (!KEY) {
+    requireFallback();
+    return { ...ruleRecommendPaytmProducts({ merchant, profile, signals }), engine: 'rules' };
+  }
+  const catalogForPrompt = PAYTM_PRODUCTS.map(({ id, name, category, tagline }) => ({ id, name, category, tagline }));
+  try {
+    const sys =
+      'You are an AI merchant advisor inside Paytm Udhaar Saathi. ' +
+      'Your job is to recommend the top 3 most relevant Paytm ecosystem products for this specific Indian kirana shop based ONLY on the allowed catalog and the merchant data provided. ' +
+      'Return ONLY valid JSON: ' +
+      '{"summary": "1 short polite Hinglish sentence (Roman script) explaining why these picks fit the shop right now", ' +
+      '"recommendations": [{"id": "exact catalog id", "matchScore": integer 60-98, "badge": "2 words max e.g. Best Fit", ' +
+      '"headline": "short punchy title in English or Hinglish (max 8 words)", ' +
+      '"reason": "1-2 short factual Hinglish sentences (Roman script) citing real numbers from input", ' +
+      '"impact": "short 4-7 word concrete benefit"}]}. ' +
+      'Rules: Choose strictly 3 UNIQUE ids from the allowed catalog. Never invent products, prices, interest rates, or guaranteed approvals. ' +
+      'If the merchant has an active loan, do NOT recommend merchant_loan. If cashPayments > 0, prioritize soundbox or qr_standee. ' +
+      'If disputes > 0, suggest business_app for cleaner digital records. If monthlySales >= 150000, consider edc_pos or shop_insurance. ' +
+      'Keep tone helpful and consultative, never pushy or spammy.';
+    const usr = JSON.stringify({
+      catalog: catalogForPrompt,
+      merchant: { name: merchant.name, owner: merchant.owner, city: merchant.city, monthlySales: merchant.monthlySales, activeDaysLast30: merchant.activeDaysLast30 },
+      credit: { score: profile.score, eligible: profile.eligible, limit: profile.limit, onTimeRate: profile.onTimeRate },
+      signals,
+    });
+    const out = parseJSON(await callLLM(sys, usr, 700));
+    const allowed = new Map(PAYTM_PRODUCTS.map((p) => [p.id, p]));
+    const seen = new Set();
+    const cleaned = [];
+    for (const item of Array.isArray(out.recommendations) ? out.recommendations : []) {
+      const prod = allowed.get(item?.id);
+      if (!prod || seen.has(prod.id)) continue;
+      if (signals.hasActiveLoan && prod.id === 'merchant_loan') continue;
+      seen.add(prod.id);
+      const rawScore = Number(item.matchScore);
+      cleaned.push({
+        id: prod.id,
+        matchScore: Number.isFinite(rawScore) ? Math.max(60, Math.min(98, Math.round(rawScore))) : 80,
+        badge: String(item.badge || 'Top Pick').slice(0, 20),
+        headline: String(item.headline || prod.name).slice(0, 70),
+        reason: String(item.reason || prod.tagline).slice(0, 240),
+        impact: String(item.impact || prod.tagline).slice(0, 80),
+        product: prod,
+      });
+      if (cleaned.length >= 3) break;
+    }
+    if (cleaned.length === 0) throw new Error('no valid catalog recommendations');
+    const summary = String(out.summary || '').trim() || `${merchant.owner}ji ki shop ke live data ke hisaab se best Paytm products.`;
+    return { summary, recommendations: cleaned, engine: ENGINE };
+  } catch (e) {
+    requireFallback(e);
+    return { ...ruleRecommendPaytmProducts({ merchant, profile, signals }), engine: 'rules (api error)' };
+  }
+}
+
+// ---------- AI post-loan growth & surplus coach ----------
+
+const NON_ADVISORY_DISCLAIMER = 'Cash-flow habit guidance only (not SEBI investment advice). Gold/SIP returns are market-linked, not guaranteed.';
+
+function ruleGenerateGrowthPlan({ merchant, growthProfile }) {
+  const gp = growthProfile;
+  if (gp.stage === 'loan_first') {
+    return {
+      headline: 'Pehle loan clear karein, phir bachat',
+      message: `${merchant.owner}ji, aapka ₹${gp.loanOutstanding.toLocaleString('en-IN')} loan abhi active hai. Extra QR sales ko pehle loan jaldi khatam karne mein lagayein, taaki fee ka bhoj na rahe.`,
+      recommendedOption: 'repay_loan',
+      why: 'Deterministic loan-first waterfall blocks Gold/SIP until active loan is ₹0.',
+      disclaimer: NON_ADVISORY_DISCLAIMER,
+    };
+  }
+  if (gp.stage === 'build_buffer') {
+    return {
+      headline: 'Agle maal ke liye cash buffer banayein',
+      message: `${merchant.owner}ji, abhi aapka balance ₹${gp.balance.toLocaleString('en-IN')} hai, jo ₹${gp.restockBuffer.toLocaleString('en-IN')} restock buffer se kam hai. Abhi Gold/SIP ke bajay paisa liquid rakhein.`,
+      recommendedOption: 'keep_liquid',
+      why: 'Minimum restock buffer protects next wholesale inventory cycle.',
+      disclaimer: NON_ADVISORY_DISCLAIMER,
+    };
+  }
+  if (gp.stage === 'awaiting_growth') {
+    return {
+      headline: 'Daily QR growth ka intezaar hai',
+      message: `${merchant.owner}ji, abhi baseline ₹${gp.baselineDaily.toLocaleString('en-IN')}/day ke upar +10% verified QR lift record nahi hua hai. Jaise hi sales grow hongi, AI safe daily surplus batayega.`,
+      recommendedOption: 'grow_sales',
+      why: 'Surplus sweep only unlocks after verified post-loan daily QR sales lift >= 10%.',
+      disclaimer: NON_ADVISORY_DISCLAIMER,
+    };
+  }
+  const goldLine = gp.goldGoal
+    ? ` Agar roz ₹${gp.suggestedDailyMin} save karein to lagbhag ${gp.goldGoal.daysAtMin} din mein 1 gm Paytm Gold (illustrative ₹${gp.goldGoal.pricePerGm.toLocaleString('en-IN')}/gm) le sakte hain.`
+    : '';
+  const sipLine = gp.sipExample
+    ? ` Paytm SIP mein ${gp.sipExample.days} din (₹${gp.sipExample.invested.toLocaleString('en-IN')} invested) par lagbhag ₹${gp.sipExample.estTotal.toLocaleString('en-IN')} mil sakta hai (illustrative, not guaranteed).`
+    : '';
+  return {
+    headline: gp.goldGoal ? `1 gm Paytm Gold in ${gp.goldGoal.daysAtMax}–${gp.goldGoal.daysAtMin} din` : `₹${gp.suggestedDailyMin}–₹${gp.suggestedDailyMax}/day safe surplus ready`,
+    message: `${merchant.owner}ji, aapki daily QR sale ₹${gp.baselineDaily.toLocaleString('en-IN')} se badhkar ₹${gp.recentAvgDaily.toLocaleString('en-IN')} (+${gp.growthPct}%) ho gayi hai!${goldLine}${sipLine}`,
+    recommendedOption: 'paytm_gold',
+    why: 'Loan is ₹0, restock buffer is met, and sweep is strictly capped at 10-20% of extra daily lift.',
+    disclaimer: NON_ADVISORY_DISCLAIMER,
+  };
+}
+
+/**
+ * Generates an AI Hinglish cash-flow surplus plan grounded strictly in the
+ * deterministic waterfall profile. Cannot override loan-first or buffer rules.
+ */
+async function generateGrowthPlan({ merchant, growthProfile, signals }) {
+  if (!KEY) {
+    requireFallback();
+    return { ...ruleGenerateGrowthPlan({ merchant, growthProfile }), engine: 'rules' };
+  }
+  const gp = growthProfile;
+  try {
+    const sys =
+      'You are an AI Cash-Flow Habit Coach inside Paytm Udhaar Saathi for a small Indian kirana shop. ' +
+      'Explain the merchant\'s post-loan daily QR sales growth and whether it is safe to save a small surplus into Paytm Gold, Liquid SIP, or Emergency Jar. ' +
+      'Return ONLY valid JSON: ' +
+      '{"headline": "max 8 words in Hinglish/English", ' +
+      '"message": "2 short polite Hinglish sentences (Roman script) citing exact numbers from input", ' +
+      '"recommendedOption": "repay_loan|keep_liquid|grow_sales|paytm_gold|liquid_sip|emergency_jar", ' +
+      '"why": "1 concise sentence explaining the priority rule", ' +
+      '"disclaimer": "short non-advisory note"}. ' +
+      'STRICT RULES: Never promise guaranteed returns or name specific mutual fund schemes. ' +
+      'If safeToInvest is false, you MUST set recommendedOption to match recommendedAction (repay_loan, keep_liquid, or grow_sales) and MUST NOT encourage Gold or SIP yet. ' +
+      'If safeToInvest is true, recommend ONLY a conservative amount within suggestedDailyMin to suggestedDailyMax (10-20% of extra daily lift). ' +
+      'When goldGoal is present, mention how many days it takes to reach 1 gm Paytm Gold (daysAtMin/daysAtMax) and label the gold rate as illustrative. When sipExample is present, you may also briefly cite the 365-day SIP illustrative total (invested -> estTotal, clearly labeled not guaranteed).';
+    const usr = JSON.stringify({
+      merchant: { name: merchant.name, owner: merchant.owner, monthlySales: merchant.monthlySales },
+      growthProfile: gp,
+      signals: { openAmount: signals.openAmount, overdueAmount: signals.overdueAmount, cashPayments: signals.cashPayments, upiPayments: signals.upiPayments },
+    });
+    const out = parseJSON(await callLLM(sys, usr, 450));
+    const allowedSave = ['paytm_gold', 'liquid_sip', 'emergency_jar'];
+    const recommendedOption = gp.safeToInvest
+      ? (allowedSave.includes(out.recommendedOption) ? out.recommendedOption : 'paytm_gold')
+      : gp.recommendedAction;
+    return {
+      headline: String(out.headline || ruleGenerateGrowthPlan({ merchant, growthProfile: gp }).headline).slice(0, 80),
+      message: String(out.message || ruleGenerateGrowthPlan({ merchant, growthProfile: gp }).message).slice(0, 320),
+      recommendedOption,
+      why: String(out.why || ruleGenerateGrowthPlan({ merchant, growthProfile: gp }).why).slice(0, 180),
+      disclaimer: String(out.disclaimer || NON_ADVISORY_DISCLAIMER).slice(0, 160),
+      engine: ENGINE,
+    };
+  } catch (e) {
+    requireFallback(e);
+    return { ...ruleGenerateGrowthPlan({ merchant, growthProfile: gp }), engine: 'rules (api error)' };
+  }
+}
+
+function ruleAskGrowthCoach({ merchant, growthProfile, question }) {
+  const gp = growthProfile;
+  const q = String(question || '').toLowerCase();
+  if (gp.stage === 'loan_first') {
+    return {
+      reply: `${merchant.owner}ji, abhi ₹${gp.loanOutstanding.toLocaleString('en-IN')} loan baaki hai. Isliye Gold ya SIP se pehle loan clear karna zyada smart hai taaki fee bache. Loan ₹0 hote hi main safe daily amount nikaal doonga.`,
+      actionTag: 'repay_first',
+      safeAmountHint: 0,
+    };
+  }
+  if (gp.stage === 'build_buffer') {
+    return {
+      reply: `${merchant.owner}ji, aapka balance ₹${gp.balance.toLocaleString('en-IN')} hai, jabki safe restock buffer ₹${gp.restockBuffer.toLocaleString('en-IN')} hona chahiye. Agle maal ke liye paisa cash/bank mein liquid rakhein.`,
+      actionTag: 'hold_cash',
+      safeAmountHint: 0,
+    };
+  }
+  if (gp.stage === 'awaiting_growth') {
+    return {
+      reply: `${merchant.owner}ji, abhi daily QR baseline ₹${gp.baselineDaily.toLocaleString('en-IN')}/day ke upar +10% lift confirmed nahi hai. Pehle sales growth log hone dijiye, phir safe surplus suggest karunga.`,
+      actionTag: 'hold_cash',
+      safeAmountHint: 0,
+    };
+  }
+  if (/maal|stock|10000|10k|inventory/.test(q)) {
+    return {
+      reply: `${merchant.owner}ji, agar agle hafte maal lena hai to ₹${gp.restockBuffer.toLocaleString('en-IN')} buffer alag rakhein. Extra daily lift ₹${gp.dailyDelta.toLocaleString('en-IN')}/day mein se sirf ₹${gp.suggestedDailyMin}/day (conservative) hi Gold ya Emergency Jar mein daalna safe rahega.`,
+      actionTag: 'safe_to_sweep',
+      safeAmountHint: gp.suggestedDailyMin,
+    };
+  }
+  return {
+    reply: `${merchant.owner}ji, loan clear hai aur sales +${gp.growthPct}% (₹${gp.recentAvgDaily.toLocaleString('en-IN')}/day) grow hui hain. Extra amount mein se ₹${gp.suggestedDailyMin}–₹${gp.suggestedDailyMax}/day opt-in sweep safe range hai — returns market-linked hote hain, guaranteed nahi.`,
+    actionTag: 'safe_to_sweep',
+    safeAmountHint: gp.suggestedDailyMin,
+  };
+}
+
+/**
+ * Answers merchant's Hinglish/English/Marathi "what-if" questions about loan repayment,
+ * restock cash planning, and optional Paytm Gold / Liquid SIP daily sweeps.
+ */
+async function askGrowthCoach({ merchant, growthProfile, question, history = [] }) {
+  if (!KEY) {
+    requireFallback();
+    return { ...ruleAskGrowthCoach({ merchant, growthProfile, question }), engine: 'rules' };
+  }
+  const gp = growthProfile;
+  try {
+    const sys =
+      'You are an AI Cash-Flow Habit Coach for an Indian kirana shop owner inside Paytm Udhaar Saathi. ' +
+      'Answer their question in polite, practical Hinglish (Roman script) grounded strictly in the live numbers provided. ' +
+      'Return ONLY valid JSON: ' +
+      '{"reply": "2-3 short clear sentences citing real numbers", ' +
+      '"actionTag": "repay_first|hold_cash|safe_to_sweep|info", ' +
+      '"safeAmountHint": integer or null}. ' +
+      'STRICT GUARDRAILS: Never give guaranteed returns, never name specific mutual fund schemes or stocks. ' +
+      'If safeToInvest is false, you MUST NOT advise putting money into Gold/SIP and MUST keep safeAmountHint = 0 and actionTag = repay_first (if loanActive) or hold_cash (otherwise). ' +
+      'If safeToInvest is true, any safeAmountHint must stay between 0 and suggestedDailyMax. Remind the owner to keep restock money safe if they mention buying maal/stock.';
+    const recentChat = (history || []).slice(-4).map((m) => `${m.from}: ${String(m.text || '').slice(0, 140)}`);
+    const usr = JSON.stringify({
+      merchant: { name: merchant.name, owner: merchant.owner, monthlySales: merchant.monthlySales },
+      numbers: {
+        currentCashBalance: gp.balance,
+        requiredRestockBuffer: gp.restockBuffer,
+        extraAboveBuffer: gp.balance - gp.restockBuffer,
+        baselineDailyQR: gp.baselineDaily,
+        currentAvgDailyQR: gp.recentAvgDaily,
+        dailyLiftAmount: gp.dailyDelta,
+        dailyLiftPct: gp.growthPct,
+        loanActive: gp.loanActive,
+        loanOutstanding: gp.loanOutstanding,
+        safeToInvest: gp.safeToInvest,
+        suggestedDailyMin: gp.suggestedDailyMin,
+        suggestedDailyMax: gp.suggestedDailyMax,
+        stage: gp.stage,
+        blockReason: gp.blockReason,
+        goldPricePerGm: gp.goldGoal ? gp.goldGoal.pricePerGm : null,
+        goldDaysAtMin: gp.goldGoal ? gp.goldGoal.daysAtMin : null,
+        goldDaysAtMax: gp.goldGoal ? gp.goldGoal.daysAtMax : null,
+        sip365Invested: gp.sipExample ? gp.sipExample.invested : null,
+        sip365EstTotal: gp.sipExample ? gp.sipExample.estTotal : null,
+        sip365EstExtra: gp.sipExample ? gp.sipExample.estExtra : null,
+        sipAssumedAnnualPct: gp.sipExample ? gp.sipExample.assumedAnnualPct : null,
+      },
+      recentChat,
+      question: String(question || '').slice(0, 260),
+    });
+    const out = parseJSON(await callLLM(sys, usr, 450));
+    const allowedTags = ['repay_first', 'hold_cash', 'safe_to_sweep', 'info'];
+    let actionTag = allowedTags.includes(out.actionTag) ? out.actionTag : 'info';
+    let safeAmountHint = Number.isFinite(Number(out.safeAmountHint)) ? Math.round(Number(out.safeAmountHint)) : null;
+
+    // Hard post-validation against deterministic waterfall
+    if (!gp.safeToInvest) {
+      actionTag = gp.loanActive ? 'repay_first' : 'hold_cash';
+      safeAmountHint = 0;
+    } else if (safeAmountHint !== null) {
+      safeAmountHint = Math.max(0, Math.min(gp.suggestedDailyMax, safeAmountHint));
+    }
+
+    const reply = String(out.reply || ruleAskGrowthCoach({ merchant, growthProfile: gp, question }).reply).slice(0, 420);
+    return { reply, actionTag, safeAmountHint, engine: ENGINE };
+  } catch (e) {
+    requireFallback(e);
+    return { ...ruleAskGrowthCoach({ merchant, growthProfile: gp, question }), engine: 'rules (api error)' };
+  }
+}
+
+module.exports = { generateReminder, interpretReply, assessCredit, explainCredit, recommendPaytmProducts, generateGrowthPlan, askGrowthCoach, PAYTM_PRODUCTS, iso, addDays, hasKey: () => !!PROVIDER, engineLabel: () => PROVIDER === 'groq' ? 'Groq (' + GROQ_MODEL + ')' : PROVIDER === 'claude' ? 'Claude API' : ALLOW_FALLBACK ? 'Rule-based fallback (offline backup)' : 'AI NOT CONFIGURED: add GROQ_API_KEY to .env' };

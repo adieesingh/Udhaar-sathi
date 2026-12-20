@@ -33,7 +33,7 @@
   .feed li{padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;font-size:14px}
   .feed li:last-child{border:0}
   .dot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none;background:var(--blue)}
-  .dot.payment{background:var(--green)} .dot.guardrail{background:var(--red)} .dot.credit{background:var(--purple)} .dot.reply{background:var(--amber)}
+  .dot.payment{background:var(--green)} .dot.guardrail{background:var(--red)} .dot.credit{background:var(--purple)} .dot.reply{background:var(--amber)} .dot.product{background:var(--cyan)} .dot.growth{background:#0284c7}
   .tm{color:var(--muted);font-size:11px;margin-left:auto;white-space:nowrap}
   .due{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center}
   .due .who{font-weight:700}
@@ -81,6 +81,65 @@
   .kv:last-child{border:0}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111c33;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:50;max-width:90%}
   .note{font-size:12px;color:var(--muted)}
+  /* paytm picks */
+  .picks-banner{background:linear-gradient(125deg,#0b2a5b,#0077c8 70%,#00b9f1);color:#fff;border:0}
+  .picks-banner p{margin:6px 0 0;color:#e6f4ff}
+  .sig-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .sig{background:rgba(255,255,255,.16);padding:5px 10px;border-radius:999px;font-size:12px}
+  .pick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:14px}
+  .pick{display:flex;flex-direction:column;gap:8px}
+  .pick-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .match{font-size:12px;font-weight:800;color:var(--green);background:#dcf6e7;padding:3px 8px;border-radius:999px}
+  .badge-cat{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#e8f0fe;color:var(--navy)}
+  .pick h3{margin:2px 0 0;font-size:16px}
+  .pick .hl{font-weight:700;color:var(--navy);font-size:14px}
+  .pick .why{font-size:13px;color:var(--ink);line-height:1.45;margin:0}
+  .pick .imp{font-size:12px;color:var(--green);font-weight:600}
+  .pick .pacts{margin-top:auto;padding-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .cat-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:10px}
+  .cat-item{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fafcff}
+  .cat-item b{font-size:13px;display:block}
+  .cat-item span{font-size:12px;color:var(--muted)}
+  .teaser{margin-top:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:linear-gradient(120deg,#f0f8ff,#e6f7ff);border:1px solid #bce3ff}
+  /* growth coach */
+  .wf{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-top:12px}
+  .wf-step{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);border-radius:10px;padding:10px 12px;font-size:13px}
+  .wf-step.ok{background:rgba(18,161,80,.28);border-color:rgba(134,239,172,.7)}
+  .wf-step.blk{background:rgba(217,142,4,.28);border-color:rgba(253,224,71,.7)}
+  .wf-step b{display:block;font-size:12px;opacity:.9;text-transform:uppercase;letter-spacing:.4px}
+  .coach-box{border:1px solid var(--line);border-radius:12px;background:#f8fafc;padding:12px;max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+  .cm{max-width:86%;padding:8px 11px;border-radius:10px;font-size:13px;line-height:1.45;white-space:pre-wrap}
+  .cm.merchant{align-self:flex-end;background:#dbeafe;color:#0f172a}
+  .cm.ai{align-self:flex-start;background:#fff;border:1px solid var(--line)}
+  .cm .meta{display:block;font-size:10px;color:var(--muted);margin-top:4px}
+  .sim-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+  .sweep-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:10px 0}
+  .sweep-opt{border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;background:#fff;font-size:13px}
+  .sweep-opt.on{border-color:var(--blue);background:#eff6ff}
+  .log-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .log-row:last-child{border:0}
+  .tag.repay_first,.tag.hold_cash{background:#fff4d6;color:#92400e}
+  .tag.safe_to_sweep{background:#dcf6e7;color:#166534}
+  .locked-note{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:10px 12px;border-radius:10px;font-size:13px}
+  /* simplified 3-step coach */
+  .steps3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+  .step-box{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fafcff}
+  .step-num{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--blue);margin-bottom:4px}
+  .step-box.ok{border-color:#bbf7d0;background:#f0fdf4}
+  .step-box.blk{border-color:#fed7aa;background:#fff7ed}
+  .pill-opts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+  .pill-opt{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;color:var(--ink)}
+  .pill-opt.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .proj-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+  .proj-cell{background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px;text-align:center}
+  .proj-cell .pl{font-size:11px;color:var(--muted)}
+  .proj-cell .pv{font-size:15px;font-weight:800;color:var(--navy)}
+  .proj-cell .pe{font-size:11px;color:var(--green);font-weight:600}
+  .goal-pill{background:#fefce8;border:1px solid #fde047;color:#854d0e;border-radius:9px;padding:7px 10px;font-size:13px;font-weight:700;margin:4px 0 8px}
+  .goal-pill small{display:block;font-weight:500;font-size:11px;color:#a16207}
+  details.fold{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+  details.fold summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--navy)}
+  @media(max-width:600px){.proj-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -98,11 +157,13 @@
   <button data-t="dash" class="on">Dashboard</button>
   <button data-t="dues">Dues</button>
   <button data-t="credit">Credit</button>
+  <button data-t="picks">Paytm Coach</button>
 </nav>
 <main>
   <section id="t-dash"></section>
   <section id="t-dues" style="display:none"></section>
   <section id="t-credit" style="display:none"></section>
+  <section id="t-picks" style="display:none"></section>
 </main>
 
 <div class="ov" id="ov" onclick="if(event.target===this)closeChat()">
@@ -119,7 +180,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-let S = null, C = null, curDue = null, tab = 'dash';
+let S = null, C = null, P = null, G = null, curDue = null, tab = 'dash', selSweep = 'paytm_gold', selAmt = null, selDays = 365;
 const inr = n => '₹' + Number(n).toLocaleString('en-IN');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tm = t => new Date(t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
@@ -132,12 +193,14 @@ async function api(path, method='GET', body){
   return j;
 }
 
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
-  tab=b.dataset.t;
-  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
-  ['dash','dues','credit'].forEach(t=>document.getElementById('t-'+t).style.display=t===tab?'block':'none');
+function goTab(t){
+  tab=t;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
+  ['dash','dues','credit','picks'].forEach(k=>document.getElementById('t-'+k).style.display=k===tab?'block':'none');
   if(tab==='credit') loadCredit();
-});
+  if(tab==='picks') loadPicks();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>goTab(b.dataset.t));
 document.getElementById('demo').onchange=async e=>{await api('settings','POST',{demoMode:e.target.checked});toast(e.target.checked?'Demo mode on: contact hours ignored':'Contact hours enforced (8:00-19:00)');};
 
 async function load(){
@@ -149,6 +212,7 @@ async function load(){
   document.getElementById('demo').checked = S.settings.demoMode;
   renderDash(); renderDues();
   if(tab==='credit') loadCredit();
+  if(tab==='picks') loadPicks();
   if(curDue) renderChat();
 }
 
@@ -165,6 +229,13 @@ function renderDash(){
     </div>
     <h2>Live activity</h2>
     <div class="card"><ul class="feed">${feed}</ul></div>
+    <div class="card teaser">
+      <div>
+        <h3 style="margin:0 0 2px">AI Post-Loan Growth & Surplus Coach</h3>
+        <div class="note">Track post-loan QR growth, check loan-first & restock buffer guardrails, ask the AI Coach, and explore Paytm Gold / SIP / Ecosystem Picks.</div>
+      </div>
+      <button class="b primary" onclick="goTab('picks')">Open Paytm Coach</button>
+    </div>
     <p class="note">Guardrails active: max ${S.guardrails.MAX_REMINDERS_PER_WEEK} reminders per due per week, contact only ${S.guardrails.CALL_START}:00-${S.guardrails.CALL_END}:00 (when demo mode is off), STOP opt-out honoured, disputed dues paused.</p>`;
 }
 
@@ -310,7 +381,308 @@ async function takeLoan(){
   try{ await api('credit/accept','POST',{amount:Number(v('loanamt'))}); toast('Loan disbursed to your balance'); await load(); }
   catch(e){toast(e.message)}
 }
-async function resetAll(){ await api('reset','POST'); curDue=null; closeChat(); toast('Demo reset'); await load(); }
+async function loadPicks(refreshGrowth=false){
+  const el=document.getElementById('t-picks');
+  if(!G || refreshGrowth){
+    el.innerHTML='<div class="card" style="margin-top:6px"><h3>Analyzing post-loan QR growth & safety waterfall...</h3><p class="note">Checking loan status, restock buffer, and daily Paytm QR sales lift.</p></div>';
+  }
+  try{ G = await api('growth'+(refreshGrowth?'?refresh=1':'')); }
+  catch(e){ el.innerHTML='<div class="card"><h3>AI Coach unavailable</h3><p>'+esc(e.message)+'</p></div>'; return; }
+  renderCoachTab();
+}
+
+function calcProjClient(daily, type){
+  const rates = { paytm_gold: 8, liquid_sip: 10, emergency_jar: 0 };
+  const pct = rates[type] ?? 0;
+  const d = Math.max(0, Math.round(Number(daily) || 0));
+  const m = d * 30;
+  const fn = (months) => {
+    const principal = m * months;
+    if (!m || pct <= 0) return { principal, estTotal: principal, estExtra: 0 };
+    const r = (pct / 100) / 12;
+    const estTotal = Math.round(m * ((Math.pow(1 + r, months) - 1) / r) * (1 + r));
+    return { principal, estTotal, estExtra: Math.max(0, estTotal - principal) };
+  };
+  return { pct, monthlySaved: m, m6: fn(6), m12: fn(12) };
+}
+
+function calcDaysClient(daily, days, type){
+  const rates = { paytm_gold: 8, liquid_sip: 10, emergency_jar: 0 };
+  const pct = rates[type] ?? 0;
+  const d = Math.max(0, Math.round(Number(daily) || 0));
+  const n = Math.max(1, Math.min(1825, Math.round(Number(days) || 365)));
+  const invested = d * n;
+  let estTotal = invested;
+  if(invested > 0 && pct > 0){
+    const r = (pct / 100) / 12;
+    const months = n / 30;
+    const monthlyP = d * 30;
+    estTotal = Math.max(invested, Math.round(monthlyP * ((Math.pow(1 + r, months) - 1) / r) * (1 + r)));
+  }
+  return { pct, days: n, invested, estTotal, estExtra: Math.max(0, estTotal - invested) };
+}
+
+function setDays(d){
+  selDays = d;
+  document.querySelectorAll('.day-opt').forEach(b=>b.classList.toggle('on', Number(b.dataset.d)===d));
+  updateLiveProj();
+}
+
+function updateLiveProj(){
+  const input = document.getElementById('sweep-amt');
+  const box = document.getElementById('proj-live');
+  if(!input || !box || !G) return;
+  const gp = G.profile;
+  const val = Math.max(0, Math.min(gp.suggestedDailyMax, Math.round(Number(input.value) || 0)));
+  selAmt = val;
+  const pr = calcProjClient(val, selSweep);
+  const dp = calcDaysClient(val, selDays, selSweep);
+  const goalBox = document.getElementById('goal-live');
+  if(goalBox){
+    if(selSweep === 'paytm_gold'){
+      const gDays = val > 0 ? Math.ceil(9500 / val) : '—';
+      goalBox.innerHTML = `🎯 1 gm Paytm Gold in <b>${gDays} din</b><small>${inr(val)}/day × ${dp.days} din: ${inr(dp.invested)} → <b>~${inr(dp.estTotal)}*</b> (+${inr(dp.estExtra)} est., ~${dp.pct}% p.a.)</small>`;
+    } else if(selSweep === 'liquid_sip'){
+      goalBox.innerHTML = `📈 ${inr(val)}/day × ${dp.days} din SIP: ${inr(dp.invested)} → <b>~${inr(dp.estTotal)}*</b><small>+${inr(dp.estExtra)} est. extra · illustrative ~${dp.pct}% p.a., not guaranteed</small>`;
+    } else {
+      goalBox.innerHTML = `💰 ${inr(val)}/day × ${dp.days} din = <b>${inr(dp.invested)}</b> pure cash<small>Ready for lean sales days or urgent maal</small>`;
+    }
+  }
+  const note = document.getElementById('proj-note');
+  box.innerHTML = `
+    <div class="proj-cell"><div class="pl">1 Month Saved</div><div class="pv">${inr(pr.monthlySaved)}</div><div class="pe">${inr(val)}/day × 30</div></div>
+    <div class="proj-cell"><div class="pl">6 Months*</div><div class="pv">${inr(pr.m6.estTotal)}</div><div class="pe">${pr.m6.estExtra?`+${inr(pr.m6.estExtra)} est.`:'Pure cash'}</div></div>
+    <div class="proj-cell"><div class="pl">12 Months*</div><div class="pv">${inr(pr.m12.estTotal)}</div><div class="pe">${pr.m12.estExtra?`+${inr(pr.m12.estExtra)} est.`:'Pure cash'}</div></div>`;
+  if(note) note.textContent = pr.pct > 0
+    ? `*Illustrative only (~${pr.pct}% p.a., market-linked, NOT guaranteed).`
+    : '*Pure cash reserve (0% illustrative).';
+}
+
+function renderCoachTab(){
+  const el=document.getElementById('t-picks');
+  if(!G) return;
+  const gp=G.profile, adv=G.advice||{}, sp=G.savingsPlan, meta=G.sweepMeta||{};
+  if(gp.safeToInvest){
+    if(selAmt === null || selAmt < 50 || selAmt > gp.suggestedDailyMax) selAmt = gp.suggestedDailyMin;
+  } else {
+    selAmt = null;
+  }
+
+  const stageLabel = {
+    loan_first: '<span class="chip disputed">Loan First</span>',
+    build_buffer: '<span class="chip promised">Build Buffer</span>',
+    awaiting_growth: '<span class="chip open">Waiting for +10% Growth</span>',
+    ready_to_save: '<span class="chip paid">Ready to Invest</span>',
+  }[gp.stage] || '';
+
+  const growthHead = gp.daysLogged
+    ? `Growth: ${gp.growthPct>=0?'+':''}${gp.growthPct}% <span style="font-size:16px;font-weight:600;opacity:.9">(${gp.dailyDelta>=0?'+':''}${inr(gp.dailyDelta)}/day · ~${inr(gp.monthlyExtraSales||0)}/mo extra QR)</span>`
+    : `Baseline: ${inr(gp.baselineDaily)}/day <span style="font-size:15px;font-weight:500;opacity:.9">(tap +35% Sales Day to see post-loan growth)</span>`;
+
+  // Card 2: Simple 3-Step Process
+  const step1 = `
+    <div class="step-box ${gp.safeToInvest?'ok':'blk'}">
+      <div class="step-num">Step 1 · Safety Check</div>
+      <b>${gp.safeToInvest?'All Clear ✓':(gp.loanActive?'Repay Loan First':!gp.bufferMet?'Build Restock Buffer':'Need +10% QR Lift')}</b>
+      <div class="note" style="margin-top:4px">
+        ${gp.safeToInvest
+          ? `Loan ₹0 · Balance ${inr(gp.balance)} (≥ ${inr(gp.restockBuffer)} buffer)`
+          : esc(gp.blockReason)}
+      </div>
+      ${gp.loanActive?`<button class="b" style="margin-top:8px;padding:4px 10px" onclick="goTab('credit')">Go to Loan</button>`:''}
+    </div>`;
+
+  const optBtns = Object.values(meta).map(o=>
+    `<button type="button" class="pill-opt ${selSweep===o.id?'on':''}" onclick="selSweep='${esc(o.id)}';renderCoachTab()">${esc(o.label)}</button>`
+  ).join('');
+
+  const step2 = gp.safeToInvest ? `
+    <div class="step-box">
+      <div class="step-num">Step 2 · Pick Option</div>
+      <div class="pill-opts">${optBtns}</div>
+      <label class="note" style="display:block;margin-bottom:4px">Daily extra to save (₹50–${inr(gp.suggestedDailyMax)})</label>
+      <input id="sweep-amt" type="number" step="50" min="50" max="${gp.suggestedDailyMax}" value="${selAmt}" oninput="updateLiveProj()" style="max-width:160px">
+      <div class="note" style="margin-top:4px">10–20% of +${inr(gp.dailyDelta)}/day lift</div>
+    </div>` : `
+    <div class="step-box">
+      <div class="step-num">Step 2 · Pick Option</div>
+      <b>Gold / SIP Locked</b>
+      <div class="note" style="margin-top:4px">Unlocks automatically after loan is ₹0, balance ≥ ${inr(gp.restockBuffer)}, and daily QR lift ≥ +10%.</div>
+    </div>`;
+
+  const dayPills = [90, 180, 365, 730].map(d=>
+    `<button type="button" class="pill-opt day-opt ${selDays===d?'on':''}" data-d="${d}" onclick="setDays(${d})">${d} din</button>`
+  ).join('');
+
+  const step3 = gp.safeToInvest ? `
+    <div class="step-box">
+      <div class="step-num">Step 3 · Monthly Avg Extra</div>
+      <div class="pill-opts" style="margin-top:2px">${dayPills}</div>
+      <div class="goal-pill" id="goal-live"></div>
+      <div class="proj-grid" id="proj-live"></div>
+      <div class="note" id="proj-note" style="margin-top:6px"></div>
+    </div>` : `
+    <div class="step-box">
+      <div class="step-num">Step 3 · Monthly Avg Extra</div>
+      <div class="note">Once unlocked, shows your monthly saved amount plus illustrative 6m & 12m estimates.</div>
+    </div>`;
+
+  let actionRow = '';
+  if(sp && !sp.paused){
+    actionRow = `
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0">
+        <div style="font-size:14px"><b>Active:</b> ${esc(sp.label)} · <b>${inr(sp.dailyAmount)}/day</b> · Total saved: <b>${inr(sp.totalSaved)}</b></div>
+        <button class="b" onclick="pauseSweep()">Pause</button>
+      </div>`;
+  } else if(gp.safeToInvest){
+    actionRow = `
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)">
+        <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;min-width:220px">
+          <input id="sweep-consent" type="checkbox" style="width:auto">
+          Opt in (demo). Not investment advice; returns are not guaranteed.
+        </label>
+        <button class="b good" onclick="startSweep()">Start Daily Sweep</button>
+      </div>`;
+  }
+
+  // Card 3: Simple Ask AI Coach (shows chat only once used)
+  const coachMsgs = (G.coachMessages||[]).length
+    ? `<div class="coach-box" id="coach-box">${G.coachMessages.map(m=> m.from==='merchant'
+        ? `<div class="cm merchant">${esc(m.text)}<span class="meta">${tm(m.t)}</span></div>`
+        : `<div class="cm ai">${esc(m.text)}<span class="meta"><span class="tag ${esc(m.actionTag||'')}">${esc(m.actionTag||'ai')}</span><span class="tag">${esc(m.engine||'AI')}</span>${tm(m.t)}</span></div>`).join('')}</div>`
+    : '';
+
+  // Collapsed extras
+  const logsHtml = (G.dailyLogs||[]).length
+    ? [...G.dailyLogs].reverse().slice(0,6).map(x=>`
+        <div class="log-row">
+          <span><b>Day ${x.day}</b> (${esc(x.date)}) · QR ${inr(x.sales)} <span class="note">(${x.boostPct>=0?'+':''}${x.boostPct}%)</span></span>
+          <span>${x.toLoan?`<span class="tag">-${inr(x.toLoan)} loan</span>`:''}${x.sweptToSavings?`<span class="tag safe_to_sweep">+${inr(x.sweptToSavings)} saved</span>`:''}</span>
+        </div>`).join('')
+    : '<p class="note" style="margin:6px 0 0">No sales days logged yet.</p>';
+
+  let picksInner = '';
+  if(P){
+    const interested=new Set(P.interestedProducts||[]);
+    const cards=(P.recommendations||[]).map((r,i)=>{
+      const prod=r.product||{}, done=interested.has(r.id), isLoan=r.id==='merchant_loan';
+      return `<div class="card pick">
+        <div class="pick-top"><span><span class="badge-cat">${esc(prod.category||'Paytm')}</span></span><span class="match">${esc(r.matchScore)}%</span></div>
+        <h3>${esc(prod.name||r.id)}</h3>
+        <p class="why">${esc(r.reason)}</p>
+        <div class="pacts">
+          ${isLoan?`<button class="b primary" onclick="goTab('credit')">Credit</button>`:''}
+          <button class="b ${done?'good':''}" ${done?'disabled':''} onclick="requestProduct('${esc(r.id)}')">${done?'Requested ✓':esc(prod.ctaLabel||'Interested')}</button>
+        </div>
+      </div>`;
+    }).join('');
+    picksInner = `<p class="note" style="margin:8px 0 0">${esc(P.summary)}</p><div class="pick-grid">${cards}</div>`;
+  } else {
+    picksInner = `<div style="margin-top:8px"><button class="b primary" id="btn-load-picks" onclick="fetchProductPicks(false)">Load AI Product Picks</button></div>`;
+  }
+
+  el.innerHTML=`
+    <div class="card picks-banner" style="margin-top:6px">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+        <div>
+          <div style="font-size:21px;font-weight:800">${growthHead}</div>
+          <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">${stageLabel}<span class="sig">Balance ${inr(gp.balance)}</span><span class="sig">Maal ${inr(gp.stockSpendTotal)}</span>${gp.loanActive?`<span class="sig">Loan ${inr(gp.loanOutstanding)}</span>`:''}</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <button class="btn-ghost" onclick="logStock(4000)">Log Maal (₹4k)</button>
+          <button class="btn-ghost" onclick="simDay(35)">+35% Sales Day</button>
+          <button class="btn-ghost" onclick="loadPicks(true)">Refresh</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+        <h3 style="margin:0">${esc(adv.headline||'AI Growth Plan')}</h3>
+        <span class="tag">${esc(adv.engine||'AI')}</span>
+      </div>
+      <p style="margin:6px 0 0;font-size:14px;line-height:1.5">${esc(adv.message||'')}</p>
+      <div class="steps3">${step1}${step2}${step3}</div>
+      ${actionRow}
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3 style="margin:0 0 8px">Ask AI Coach</h3>
+      ${coachMsgs}
+      <div class="quick">
+        <button onclick="quickAsk('1 gm Paytm Gold kitne din mein le sakta hoon?')">1 gm Gold kitne din mein?</button>
+        <button onclick="quickAsk('365 din SIP mein kitna paisa mil sakta hai?')">365 din SIP mein kitna milega?</button>
+        <button onclick="quickAsk('Agle hafte 10000 ka maal lena hai, kitna bachaun?')">10k maal lena hai</button>
+      </div>
+      <div class="crow">
+        <input id="coach-q" placeholder="Ask in Hinglish / English..." onkeydown="if(event.key==='Enter')sendCoachQ()">
+        <button class="b primary" id="coach-send" onclick="sendCoachQ()">Ask</button>
+      </div>
+    </div>
+
+    <details class="fold">
+      <summary>Daily QR Logs (${gp.daysLogged})</summary>
+      <div style="margin-top:8px">${logsHtml}</div>
+    </details>
+    <details class="fold" ${P?'open':''}>
+      <summary>More Paytm Products (AI Picks)</summary>
+      ${picksInner}
+    </details>`;
+
+  if(gp.safeToInvest) updateLiveProj();
+  const cb=document.getElementById('coach-box'); if(cb) cb.scrollTop=cb.scrollHeight;
+}
+
+async function fetchProductPicks(refresh=false){
+  const btn=document.getElementById('btn-load-picks');
+  if(btn){btn.disabled=true;btn.textContent='Loading AI picks...';}
+  try{ P = await api('recommendations'+(refresh?'?refresh=1':'')); renderCoachTab(); }
+  catch(e){ toast(e.message); if(btn){btn.disabled=false;btn.textContent='Load AI Product Picks';} }
+}
+async function logStock(amount){
+  try{ const r=await api('growth/stock','POST',{amount,note:'Wholesale stock (maal)'}); toast(`Logged ${inr(r.amount)} maal purchase`); await load(); }
+  catch(e){ toast(e.message); }
+}
+async function simDay(boostPct){
+  try{
+    const r=await api('growth/simulate-day','POST',{boostPct});
+    const e=r.entry;
+    toast(`Day ${e.day}: QR ${inr(e.sales)} (${boostPct>=0?'+':''}${boostPct}%)${e.toLoan?' · '+inr(e.toLoan)+' loan repaid':''}${e.sweptToSavings?' · '+inr(e.sweptToSavings)+' saved':''}`);
+    await load();
+  }catch(e){ toast(e.message); }
+}
+async function startSweep(){
+  const amt=Number(document.getElementById('sweep-amt')?.value);
+  const consent=!!document.getElementById('sweep-consent')?.checked;
+  try{
+    await api('growth/sweep','POST',{type:selSweep,dailyAmount:amt,consent});
+    toast(`Opt-in daily sweep activated (${inr(amt)}/day)`);
+    await load();
+  }catch(e){ toast((e.data&&e.data.guardrail?'Guardrail: ':'')+e.message); }
+}
+async function pauseSweep(){
+  try{ await api('growth/sweep','POST',{action:'pause'}); toast('Daily sweep paused'); await load(); }
+  catch(e){ toast(e.message); }
+}
+function quickAsk(text){
+  const el=document.getElementById('coach-q'); if(!el) return;
+  el.value=text; sendCoachQ();
+}
+async function sendCoachQ(){
+  const el=document.getElementById('coach-q'), btn=document.getElementById('coach-send');
+  const text=el?el.value.trim():''; if(!text) return;
+  el.value=''; if(btn){btn.disabled=true;btn.textContent='Thinking...';}
+  try{ await api('growth/ask','POST',{text}); await load(); }
+  catch(e){ toast(e.message); if(btn){btn.disabled=false;btn.textContent='Ask';} }
+}
+async function requestProduct(id){
+  try{
+    const r = await api('recommendations/interest','POST',{productId:id});
+    toast(`Request logged for ${r.product.name} (demo)`);
+    await load();
+  }catch(e){toast(e.message)}
+}
+async function resetAll(){ await api('reset','POST'); curDue=null; P=null; G=null; selAmt=null; selDays=365; closeChat(); toast('Demo reset'); await load(); }
 
 load();
 </script>
