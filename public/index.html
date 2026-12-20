@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Udhaar Saathi</title>
+<title>Udhaar Saathi — AI Udhaar, Credit &amp; Growth</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230b2a5b'/%3E%3Cstop offset='100%25' stop-color='%2300b9f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='30' y='45' text-anchor='middle' font-family='Arial,sans-serif' font-size='36' font-weight='800' fill='%23ffffff'%3E%E2%82%B9%3C/text%3E%3Cpath d='M44 21l3-7 3 7 7 3-7 3-3 7-3-7-7-3z' fill='%23fde047'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b2a5b">
 <style>
   :root{
     --navy:#0b2a5b; --blue:#0a74da; --cyan:#00b9f1; --bg:#f3f6fb; --card:#fff; --ink:#14213d; --muted:#64748b;
@@ -13,14 +15,18 @@
   html,body{max-width:100%;overflow-x:hidden}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;-webkit-text-size-adjust:100%}
   header{background:linear-gradient(120deg,var(--navy),var(--blue));color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-  .brand{font-weight:800;font-size:20px;letter-spacing:.2px}
-  .brand small{display:block;font-weight:500;font-size:12px;opacity:.8}
+  .brand{font-weight:800;font-size:20px;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
+  .brand-ico{width:38px;height:38px;border-radius:11px;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.22)}
+  .brand small{display:block;font-weight:500;font-size:12px;opacity:.85}
+  .ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .ico-sm{width:14px;height:14px}
+  .h-ico{display:inline-flex;align-items:center;gap:6px}
   .hright{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
   .pill{background:rgba(255,255,255,.16);padding:6px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:4px}
   .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;padding:7px 11px;border-radius:8px;cursor:pointer;font-size:12px;white-space:nowrap}
   nav{display:flex;gap:4px;padding:8px 20px 0;max-width:1100px;margin:0 auto;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:var(--bg)}
   nav::-webkit-scrollbar{display:none}
-  nav button{border:0;background:transparent;padding:10px 14px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;flex:none}
+  nav button{border:0;background:transparent;padding:10px 14px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:6px}
   nav button.on{color:var(--blue);border-bottom-color:var(--blue)}
   main{max-width:1100px;margin:0 auto;padding:16px 20px 60px}
   .grid{display:grid;gap:14px}
@@ -202,20 +208,28 @@
 </head>
 <body>
 <header>
-  <div class="brand">Udhaar Saathi<small>AI collections + dues-backed credit for merchants</small></div>
+  <div class="brand">
+    <svg class="brand-ico" viewBox="0 0 64 64" aria-hidden="true">
+      <defs><linearGradient id="usg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0b2a5b"/><stop offset="100%" stop-color="#00b9f1"/></linearGradient></defs>
+      <rect width="64" height="64" rx="16" fill="url(#usg)" stroke="rgba(255,255,255,.35)" stroke-width="2"/>
+      <text x="29" y="45" text-anchor="middle" font-family="system-ui,sans-serif" font-size="36" font-weight="800" fill="#fff">₹</text>
+      <path d="M44 20l2.6-6.2L49.2 20l6.2 2.6-6.2 2.6-2.6 6.2-2.6-6.2-6.2-2.6z" fill="#fde047"/>
+    </svg>
+    <div>Udhaar Saathi<small>AI collections + dues-backed credit for merchants</small></div>
+  </div>
   <div class="hright">
     <span class="pill" id="mname"></span>
     <span class="pill" id="bal"></span>
     <span class="pill" id="eng"></span>
-    <label class="pill" style="cursor:pointer"><input type="checkbox" id="demo" style="width:auto;margin-right:6px">Demo mode (ignore contact hours)</label>
-    <button class="btn-ghost" onclick="resetAll()">Reset demo</button>
+    <label class="pill" style="cursor:pointer"><input type="checkbox" id="demo" style="width:auto;margin-right:4px">Demo mode</label>
+    <button class="btn-ghost h-ico" onclick="resetAll()"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset demo</button>
   </div>
 </header>
 <nav>
-  <button data-t="dash" class="on">Dashboard</button>
-  <button data-t="dues">Dues</button>
-  <button data-t="credit">Credit</button>
-  <button data-t="picks">Paytm Coach</button>
+  <button data-t="dash" class="on"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</button>
+  <button data-t="dues"><svg class="ico" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Dues</button>
+  <button data-t="credit"><svg class="ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>Credit</button>
+  <button data-t="picks"><svg class="ico" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>Paytm Coach</button>
 </nav>
 <main>
   <section id="t-dash"></section>
@@ -265,8 +279,8 @@ async function load(){
   S = await api('state');
   document.getElementById('mname').textContent = S.merchant.name;
   document.getElementById('bal').textContent = 'Balance ' + inr(S.merchant.balance);
-  document.getElementById('eng').textContent = 'AI: ' + (S.aiEngine.startsWith('AI NOT') ? 'NOT CONFIGURED' : S.aiEngine.startsWith('Rule') ? 'rules backup' : S.aiEngine);
-  document.getElementById('eng').title = S.aiEngine;
+  document.getElementById('eng').textContent = 'AI: ' + (S.aiEngine.startsWith('AI NOT') ? 'NOT CONFIGURED' : S.aiEngine.startsWith('Rule') ? 'Offline backup' : 'Active');
+  document.getElementById('eng').removeAttribute('title');
   document.getElementById('demo').checked = S.settings.demoMode;
   renderDash(); renderDues();
   if(tab==='credit') loadCredit();
@@ -280,16 +294,16 @@ function renderDash(){
     '<li><span class="note">No activity yet. Go to Dues and send an AI reminder.</span></li>';
   document.getElementById('t-dash').innerHTML = `
     <div class="grid kpis" style="margin-top:6px">
-      <div class="card kpi"><div class="l">Stuck in udhaar</div><div class="v">${inr(s.outstanding)}</div><div class="s">${s.openCount} open dues</div></div>
-      <div class="card kpi"><div class="l">Overdue</div><div class="v" style="color:var(--red)">${inr(s.overdue)}</div><div class="s">needs follow-up</div></div>
-      <div class="card kpi"><div class="l">Promised</div><div class="v" style="color:var(--amber)">${inr(s.promised)}</div><div class="s">customer gave a date</div></div>
-      <div class="card kpi"><div class="l">Recovered</div><div class="v" style="color:var(--green)">${inr(s.recovered)}</div><div class="s">${s.recoveryRate}% of all dues</div></div>
+      <div class="card kpi"><div class="l">💼 Stuck in udhaar</div><div class="v">${inr(s.outstanding)}</div><div class="s">${s.openCount} open dues</div></div>
+      <div class="card kpi"><div class="l">⏰ Overdue</div><div class="v" style="color:var(--red)">${inr(s.overdue)}</div><div class="s">needs follow-up</div></div>
+      <div class="card kpi"><div class="l">🤝 Promised</div><div class="v" style="color:var(--amber)">${inr(s.promised)}</div><div class="s">customer gave a date</div></div>
+      <div class="card kpi"><div class="l">✅ Recovered</div><div class="v" style="color:var(--green)">${inr(s.recovered)}</div><div class="s">${s.recoveryRate}% of all dues</div></div>
     </div>
-    <h2>Live activity</h2>
+    <h2 class="h-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Live activity</h2>
     <div class="card"><ul class="feed">${feed}</ul></div>
     <div class="card teaser">
       <div>
-        <h3 style="margin:0 0 2px">AI Post-Loan Growth & Surplus Coach</h3>
+        <h3 style="margin:0 0 2px" class="h-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>AI Post-Loan Growth & Surplus Coach</h3>
         <div class="note">Track post-loan QR growth, check loan-first & restock buffer guardrails, ask the AI Coach, and explore Paytm Gold / SIP / Ecosystem Picks.</div>
       </div>
       <button class="b primary" onclick="goTab('picks')">Open Paytm Coach</button>
@@ -346,7 +360,7 @@ async function addDue(){
 const v = id => document.getElementById(id).value;
 
 async function remind(id){
-  try{ const r=await api('dues/'+id+'/remind','POST'); toast('Reminder sent ('+r.engine+')'); await load(); openChat(id); }
+  try{ await api('dues/'+id+'/remind','POST'); toast('Reminder sent'); await load(); openChat(id); }
   catch(e){ toast((e.data&&e.data.guardrail?'Guardrail: ':'')+e.message); await load(); }
 }
 async function pay(id, mode='upi'){
@@ -374,7 +388,7 @@ function renderChat(){
   document.getElementById('ch-sub').textContent=`${inr(d.amount)} due · ${d.customer.lang.toUpperCase()} · ${d.status}`;
   const html=d.messages.length?d.messages.map(m=>{
     let meta='';
-    if(m.from==='agent'){meta=`<span class="meta"><span class="tag">AI agent</span>${m.intent?`<span class="tag">intent: ${esc(m.intent)}</span>`:''}${m.promiseDate?`<span class="tag">date: ${esc(m.promiseDate)}</span>`:''}<span class="tag">${esc(m.engine||'')}</span>${tm(m.t)}</span>`;}
+    if(m.from==='agent'){meta=`<span class="meta"><span class="tag">AI agent</span>${m.intent?`<span class="tag">intent: ${esc(m.intent)}</span>`:''}${m.promiseDate?`<span class="tag">date: ${esc(m.promiseDate)}</span>`:''}${tm(m.t)}</span>`;}
     else meta=`<span class="meta">${tm(m.t)}</span>`;
     return `<div class="m ${esc(m.from)}">${esc(m.text)}${meta}</div>`;
   }).join(''):'<div class="m system">No messages yet. Close this and tap "Send AI reminder".</div>';
@@ -430,7 +444,7 @@ async function loadCredit(){
       ${offer}
     </div>
     <div class="card" style="margin-top:14px">
-      <h3>AI Underwriting Copilot & NBFC Partner Memo <span class="tag">${esc(a.engine||'AI')}</span></h3>
+      <h3>AI Underwriting Copilot & NBFC Partner Memo</h3>
       <ul class="feed">${drivers}</ul>
       ${a.nbfcMemo?`<p class="note" style="margin-top:10px"><b>NBFC Audit Rationale:</b> ${esc(a.nbfcMemo)}</p>`:''}
     </div>`;
@@ -550,8 +564,9 @@ function renderCoachTab(){
       ${gp.loanActive?`<button class="b" style="margin-top:8px;padding:4px 10px" onclick="goTab('credit')">Go to Loan</button>`:''}
     </div>`;
 
+  const optIcons = { paytm_gold: '🪙 ', liquid_sip: '📈 ', emergency_jar: '🛡️ ' };
   const optBtns = Object.values(meta).map(o=>
-    `<button type="button" class="pill-opt ${selSweep===o.id?'on':''}" onclick="selSweep='${esc(o.id)}';renderCoachTab()">${esc(o.label)}</button>`
+    `<button type="button" class="pill-opt ${selSweep===o.id?'on':''}" onclick="selSweep='${esc(o.id)}';renderCoachTab()">${optIcons[o.id]||''}${esc(o.label)}</button>`
   ).join('');
 
   const step2 = gp.safeToInvest ? `
@@ -607,7 +622,7 @@ function renderCoachTab(){
   const coachMsgs = (G.coachMessages||[]).length
     ? `<div class="coach-box" id="coach-box">${G.coachMessages.map(m=> m.from==='merchant'
         ? `<div class="cm merchant">${esc(m.text)}<span class="meta">${tm(m.t)}</span></div>`
-        : `<div class="cm ai">${esc(m.text)}<span class="meta"><span class="tag ${esc(m.actionTag||'')}">${esc(m.actionTag||'ai')}</span><span class="tag">${esc(m.engine||'AI')}</span>${tm(m.t)}</span></div>`).join('')}</div>`
+        : `<div class="cm ai">${esc(m.text)}<span class="meta"><span class="tag ${esc(m.actionTag||'')}">${esc(m.actionTag||'ai')}</span>${tm(m.t)}</span></div>`).join('')}</div>`
     : '';
 
   // Collapsed extras
@@ -656,8 +671,8 @@ function renderCoachTab(){
 
     <div class="card" style="margin-top:14px">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
-        <h3 style="margin:0">${esc(adv.headline||'AI Growth Plan')}</h3>
-        <span class="tag">${esc(adv.engine||'AI')}</span>
+        <h3 style="margin:0" class="h-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg>${esc(adv.headline||'AI Growth Plan')}</h3>
+        <span class="tag">AI</span>
       </div>
       <p style="margin:6px 0 0;font-size:14px;line-height:1.5">${esc(adv.message||'')}</p>
       <div class="steps3">${step1}${step2}${step3}</div>
@@ -665,7 +680,7 @@ function renderCoachTab(){
     </div>
 
     <div class="card" style="margin-top:14px">
-      <h3 style="margin:0 0 8px">Ask AI Coach</h3>
+      <h3 style="margin:0 0 8px" class="h-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Ask AI Coach</h3>
       ${coachMsgs}
       <div class="quick">
         <button onclick="quickAsk('1 gm Paytm Gold kitne din mein le sakta hoon?')">1 gm Gold kitne din mein?</button>
@@ -679,11 +694,11 @@ function renderCoachTab(){
     </div>
 
     <details class="fold">
-      <summary>Daily QR Logs (${gp.daysLogged})</summary>
+      <summary>📊 Daily QR Logs (${gp.daysLogged})</summary>
       <div style="margin-top:8px">${logsHtml}</div>
     </details>
     <details class="fold" ${P?'open':''}>
-      <summary>More Paytm Products (AI Picks)</summary>
+      <summary>🛍️ More Paytm Products (AI Picks)</summary>
       ${picksInner}
     </details>`;
 
