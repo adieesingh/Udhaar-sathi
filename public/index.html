@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Udhaar Saathi</title>
 <style>
   :root{
@@ -10,15 +10,17 @@
     --line:#e3e9f3; --green:#12a150; --red:#d92d20; --amber:#d98e04; --purple:#6d4aff;
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+  html,body{max-width:100%;overflow-x:hidden}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;-webkit-text-size-adjust:100%}
   header{background:linear-gradient(120deg,var(--navy),var(--blue));color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
   .brand{font-weight:800;font-size:20px;letter-spacing:.2px}
   .brand small{display:block;font-weight:500;font-size:12px;opacity:.8}
-  .hright{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px}
-  .pill{background:rgba(255,255,255,.16);padding:6px 10px;border-radius:999px}
-  .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:12px}
-  nav{display:flex;gap:6px;padding:12px 20px 0;max-width:1100px;margin:0 auto}
-  nav button{border:0;background:transparent;padding:10px 16px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
+  .hright{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+  .pill{background:rgba(255,255,255,.16);padding:6px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:4px}
+  .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;padding:7px 11px;border-radius:8px;cursor:pointer;font-size:12px;white-space:nowrap}
+  nav{display:flex;gap:4px;padding:8px 20px 0;max-width:1100px;margin:0 auto;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:var(--bg)}
+  nav::-webkit-scrollbar{display:none}
+  nav button{border:0;background:transparent;padding:10px 14px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;flex:none}
   nav button.on{color:var(--blue);border-bottom-color:var(--blue)}
   main{max-width:1100px;margin:0 auto;padding:16px 20px 60px}
   .grid{display:grid;gap:14px}
@@ -54,17 +56,17 @@
   /* chat drawer */
   .ov{position:fixed;inset:0;background:rgba(10,20,40,.45);display:none;z-index:20}
   .ov.on{display:block}
-  .drawer{position:absolute;right:0;top:0;bottom:0;width:min(440px,100%);background:#ece5dd;display:flex;flex-direction:column}
-  .dh{background:#075e54;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+  .drawer{position:absolute;right:0;top:0;bottom:0;width:min(440px,100%);height:100vh;height:100dvh;background:#ece5dd;display:flex;flex-direction:column}
+  .dh{background:#075e54;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
   .dh small{display:block;opacity:.8;font-size:12px}
-  .msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
-  .m{max-width:82%;padding:8px 11px;border-radius:10px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+  .msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}
+  .m{max-width:85%;padding:8px 11px;border-radius:10px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35;box-shadow:0 1px 1px rgba(0,0,0,.08)}
   .m.agent{background:#fff;align-self:flex-start}
   .m.customer{background:#dcf8c6;align-self:flex-end}
   .m.system{background:#fff3c4;align-self:center;font-size:12px}
   .m .meta{display:block;font-size:10px;color:#667;margin-top:4px}
   .tag{display:inline-block;background:#eef;color:#334;border-radius:6px;padding:1px 6px;font-size:10px;margin-right:4px}
-  .compose{background:#f0f0f0;padding:10px}
+  .compose{background:#f0f0f0;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
   .quick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
   .quick button{border:1px solid #cfd8dc;background:#fff;border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer}
   .crow{display:flex;gap:8px}
@@ -76,17 +78,18 @@
   .offer{background:linear-gradient(135deg,#0b2a5b,#0a74da);color:#fff;border:0}
   .offer .big{font-size:38px;font-weight:900}
   .offer input{color:#000}
-  .two{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-  .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .two{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .kv b{text-align:right;white-space:nowrap}
   .kv:last-child{border:0}
-  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111c33;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:50;max-width:90%}
+  .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111c33;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:50;width:max-content;max-width:calc(100vw - 24px);text-align:center}
   .note{font-size:12px;color:var(--muted)}
   /* paytm picks */
   .picks-banner{background:linear-gradient(125deg,#0b2a5b,#0077c8 70%,#00b9f1);color:#fff;border:0}
   .picks-banner p{margin:6px 0 0;color:#e6f4ff}
   .sig-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   .sig{background:rgba(255,255,255,.16);padding:5px 10px;border-radius:999px;font-size:12px}
-  .pick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:14px}
+  .pick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:14px}
   .pick{display:flex;flex-direction:column;gap:8px}
   .pick-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
   .match{font-size:12px;font-weight:800;color:var(--green);background:#dcf6e7;padding:3px 8px;border-radius:999px}
@@ -122,24 +125,79 @@
   .tag.safe_to_sweep{background:#dcf6e7;color:#166534}
   .locked-note{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:10px 12px;border-radius:10px;font-size:13px}
   /* simplified 3-step coach */
-  .steps3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+  .steps3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:12px}
   .step-box{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fafcff}
   .step-num{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--blue);margin-bottom:4px}
   .step-box.ok{border-color:#bbf7d0;background:#f0fdf4}
   .step-box.blk{border-color:#fed7aa;background:#fff7ed}
   .pill-opts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
-  .pill-opt{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;color:var(--ink)}
+  .pill-opt{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;color:var(--ink)}
   .pill-opt.on{background:var(--navy);border-color:var(--navy);color:#fff}
-  .proj-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
-  .proj-cell{background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px;text-align:center}
+  .proj-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+  .proj-cell{background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 6px;text-align:center}
   .proj-cell .pl{font-size:11px;color:var(--muted)}
   .proj-cell .pv{font-size:15px;font-weight:800;color:var(--navy)}
   .proj-cell .pe{font-size:11px;color:var(--green);font-weight:600}
-  .goal-pill{background:#fefce8;border:1px solid #fde047;color:#854d0e;border-radius:9px;padding:7px 10px;font-size:13px;font-weight:700;margin:4px 0 8px}
-  .goal-pill small{display:block;font-weight:500;font-size:11px;color:#a16207}
+  .goal-pill{background:#fefce8;border:1px solid #fde047;color:#854d0e;border-radius:9px;padding:8px 10px;font-size:13px;font-weight:700;margin:4px 0 8px;line-height:1.4}
+  .goal-pill small{display:block;font-weight:500;font-size:11px;color:#a16207;margin-top:2px}
+  .loan-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  .loan-row input{max-width:160px}
+  .growth-head{font-size:21px;font-weight:800;line-height:1.3}
+  .growth-acts{display:flex;flex-wrap:wrap;gap:6px}
+  .consent-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+  .consent-lbl{font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;min-width:0}
+  .sweep-input{max-width:160px}
   details.fold{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
-  details.fold summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--navy)}
-  @media(max-width:600px){.proj-grid{grid-template-columns:1fr}}
+  details.fold summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--navy);padding:2px 0}
+  /* mobile responsive */
+  @media(max-width:640px){
+    header{padding:12px 14px;gap:10px}
+    .brand{font-size:18px}
+    .hright{width:100%;gap:6px;font-size:12px}
+    .hright .pill{padding:5px 8px}
+    nav{padding:6px 10px 0;position:sticky;top:0;z-index:10;border-bottom:1px solid var(--line)}
+    nav button{padding:10px 12px;font-size:13px}
+    main{padding:12px 12px 72px}
+    .card{padding:13px;border-radius:12px}
+    .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .kpi{padding:12px}
+    .kpi .v{font-size:21px}
+    .due{grid-template-columns:1fr auto;gap:6px 10px}
+    .due .sub{font-size:12px;overflow-wrap:anywhere}
+    .amt{font-size:18px}
+    .chip{margin-left:0;margin-right:4px;margin-top:3px}
+    .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .acts button.b{width:100%;min-height:40px;padding:8px 10px;font-size:12px;text-align:center}
+    .form{grid-template-columns:1fr}
+    input,select{font-size:16px;padding:10px}
+    button.b{min-height:40px}
+    .score{font-size:44px}
+    .offer .big{font-size:31px}
+    .loan-row{flex-direction:column;align-items:stretch}
+    .loan-row input,.loan-row button{max-width:none;width:100%}
+    .kv{font-size:13px;align-items:flex-start}
+    .feed li{font-size:13px;gap:8px;flex-wrap:wrap}
+    .feed li>span:nth-child(2){flex:1;min-width:180px}
+    .tm{margin-left:18px}
+    .growth-head{font-size:17px}
+    .growth-acts{width:100%}
+    .growth-acts .btn-ghost{flex:1;text-align:center;min-height:36px}
+    .steps3{grid-template-columns:1fr;gap:10px}
+    .sweep-input{max-width:none;width:100%}
+    .consent-row{flex-direction:column;align-items:stretch;gap:8px}
+    .consent-row button{width:100%}
+    .drawer .quick{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+    .drawer .quick::-webkit-scrollbar{display:none}
+    .drawer .quick button{white-space:nowrap;flex:none}
+    .teaser{flex-direction:column;align-items:stretch}
+    .teaser button{width:100%}
+    .crow input{min-width:0}
+  }
+  @media(max-width:380px){
+    .kpis{grid-template-columns:1fr}
+    .acts{grid-template-columns:1fr}
+    .proj-grid{grid-template-columns:1fr}
+  }
 </style>
 </head>
 <body>
@@ -351,7 +409,7 @@ async function loadCredit(){
     offer=`<div class="card offer"><h3>Pre-approved for you ${riskChip}</h3>
       <div class="big">${inr(p.limit)}</div>
       <p>${esc(C.explanation.text)}</p>
-      <div style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="loanamt" type="number" step="500" min="500" max="${p.limit}" value="${p.limit}" style="max-width:160px"><button class="b" onclick="takeLoan()">Get money now</button></div>
+      <div class="loan-row"><input id="loanamt" type="number" step="500" min="500" max="${p.limit}" value="${p.limit}"><button class="b" onclick="takeLoan()">Get money now</button></div>
       <p class="note" style="color:#dbe7ff">Fee ${p.feePct}% flat for up to 30 days (illustrative). Offer would be funded by Paytm's licensed lending partner.${l&&l.outstanding===0?' Previous loan fully repaid.':''}</p></div>`;
   } else {
     offer=`<div class="card"><h3>No offer yet ${riskChip}</h3><p>${esc(C.explanation.text)}</p></div>`;
@@ -501,7 +559,7 @@ function renderCoachTab(){
       <div class="step-num">Step 2 · Pick Option</div>
       <div class="pill-opts">${optBtns}</div>
       <label class="note" style="display:block;margin-bottom:4px">Daily extra to save (₹50–${inr(gp.suggestedDailyMax)})</label>
-      <input id="sweep-amt" type="number" step="50" min="50" max="${gp.suggestedDailyMax}" value="${selAmt}" oninput="updateLiveProj()" style="max-width:160px">
+      <input id="sweep-amt" class="sweep-input" type="number" step="50" min="50" max="${gp.suggestedDailyMax}" value="${selAmt}" oninput="updateLiveProj()">
       <div class="note" style="margin-top:4px">10–20% of +${inr(gp.dailyDelta)}/day lift</div>
     </div>` : `
     <div class="step-box">
@@ -536,10 +594,10 @@ function renderCoachTab(){
       </div>`;
   } else if(gp.safeToInvest){
     actionRow = `
-      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)">
-        <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;min-width:220px">
+      <div class="consent-row">
+        <label class="consent-lbl">
           <input id="sweep-consent" type="checkbox" style="width:auto">
-          Opt in (demo). Not investment advice; returns are not guaranteed.
+          <span>Opt in (demo). Not investment advice; returns are not guaranteed.</span>
         </label>
         <button class="b good" onclick="startSweep()">Start Daily Sweep</button>
       </div>`;
@@ -585,10 +643,10 @@ function renderCoachTab(){
     <div class="card picks-banner" style="margin-top:6px">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
         <div>
-          <div style="font-size:21px;font-weight:800">${growthHead}</div>
+          <div class="growth-head">${growthHead}</div>
           <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">${stageLabel}<span class="sig">Balance ${inr(gp.balance)}</span><span class="sig">Maal ${inr(gp.stockSpendTotal)}</span>${gp.loanActive?`<span class="sig">Loan ${inr(gp.loanOutstanding)}</span>`:''}</div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <div class="growth-acts">
           <button class="btn-ghost" onclick="logStock(4000)">Log Maal (₹4k)</button>
           <button class="btn-ghost" onclick="simDay(35)">+35% Sales Day</button>
           <button class="btn-ghost" onclick="loadPicks(true)">Refresh</button>
